@@ -1,120 +1,136 @@
 "use client";
 
 /**
- * Demo store: <DemoProvider> and useDemo() (contract from issue #5).
+ * Demo store: <DemoProvider> and useDemo() (contract from issue #5, real store from #12).
  *
- * STUB: this version holds the hard-coded stub state, supports setRole / setNeeds /
- * reset, and treats every other action as a no-op. Issue #12 replaces the internals
- * with the real engine; the exported API stays the same.
+ * State lives in a small external store read with useSyncExternalStore:
+ * - Actions update it synchronously, so several actions called back-to-back in one
+ *   handler see each other's results (`const id = actions.requestBooking(x); actions.acceptRequest(id);`).
+ * - The server render and hydration use the seed state, so there's no hydration mismatch.
+ *   Saved state is loaded from localStorage once the provider mounts.
+ * - Every change is saved to localStorage. Storage errors (private mode, blocked, full)
+ *   are ignored: the demo keeps working in memory.
  */
-import { createContext, useContext, useMemo, useReducer, type ReactNode } from "react";
-import { createStubState } from "./stubState";
-import type {
-  DemoActions,
-  DemoContextValue,
-  DemoSelectors,
-  DemoState,
-  Match,
-  Role,
-  StorageNeeds,
-} from "./types";
+import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { nextBookingId } from "./engine/booking";
+import { demoReducer, newListingId, type DemoAction } from "./reducer";
+import { DEMO_STATE_VERSION, createSeedState } from "./seed";
+import { createSelectors } from "./selectors";
+import type { DemoActions, DemoContextValue, DemoState } from "./types";
 
-type StubAction =
-  | { type: "setRole"; role: Role }
-  | { type: "setNeeds"; patch: Partial<StorageNeeds> }
-  | { type: "reset" };
+/** localStorage key for the saved demo state. */
+const DEMO_STORAGE_KEY = "homebase-demo";
 
-function stubReducer(state: DemoState, action: StubAction): DemoState {
-  switch (action.type) {
-    case "setRole":
-      return { ...state, role: action.role };
-    case "setNeeds":
-      return { ...state, needs: { ...state.needs, ...action.patch } };
-    case "reset":
-      return createStubState();
+function loadSavedState(): DemoState | null {
+  try {
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DemoState> | null;
+    if (!parsed || typeof parsed !== "object" || parsed.version !== DEMO_STATE_VERSION) return null;
+    return parsed as DemoState;
+  } catch {
+    return null;
   }
 }
 
-const noop = () => {};
+function saveState(state: DemoState): void {
+  try {
+    window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Storage unavailable or full: keep going in memory.
+  }
+}
 
-function createStubSelectors(state: DemoState): DemoSelectors {
-  const matches = (): Match[] =>
-    state.listings
-      .filter((l) => l.isActive)
-      .map((listing, i) => {
-        const storage = listing.pricePerMonth * 3;
-        const commission = Math.round(storage * 0.12);
-        return {
-          listing,
-          price: { months: 3, storage, moving: 0, commission, total: storage + commission, hostPayout: storage },
-          score: 90 - i * 10,
-          recommended: i < 2,
-          reasons: [`${listing.distanceMiles} miles from campus`],
-          reasonText: `${listing.distanceMiles} miles from campus.`,
-        };
-      });
+interface DemoStore {
+  getState(): DemoState;
+  getServerState(): DemoState;
+  subscribe(listener: () => void): () => void;
+  dispatch(action: DemoAction): void;
+}
+
+function createDemoStore(): DemoStore {
+  const seed = createSeedState();
+  let state = seed;
+  let loaded = false;
+  const listeners = new Set<() => void>();
+
+  const emit = () => listeners.forEach((listener) => listener());
+
+  /** Loads saved state once, on the client, after mount (first subscribe or action). */
+  const ensureLoaded = () => {
+    if (loaded || typeof window === "undefined") return;
+    loaded = true;
+    const saved = loadSavedState();
+    if (saved) {
+      state = saved;
+      emit();
+    }
+  };
+
   return {
-    matches,
-    listingById: (id) => state.listings.find((l) => l.id === id),
-    bookingById: (id) => state.bookings.find((b) => b.id === id),
-    activeBooking: () => state.bookings.find((b) => b.id === state.activeBookingId) ?? null,
-    studentOverview: () => ({
-      activeBookings: 0,
-      storedBoxes: 0,
-      percentElapsed: 0,
-      activeBooking: null,
-      activeListing: null,
-      nextActions: [],
-    }),
-    homeownerOverview: () => ({
-      earnings: { total: 0, paid: 0, pending: 0 },
-      activeBookings: 0,
-      occupancyPct: 0,
-      pendingRequests: [],
-      tasks: [],
-    }),
-    upcomingDeadlines: () => [],
-    unreadNotifications: (role) => state.notifications.filter((n) => n.role === role && !n.read),
-    steps: () => [],
-    currentStep: () => null,
+    getState: () => state,
+    getServerState: () => seed,
+    subscribe(listener) {
+      listeners.add(listener);
+      ensureLoaded();
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    dispatch(action) {
+      ensureLoaded();
+      const next = demoReducer(state, action);
+      if (next === state) return;
+      state = next;
+      saveState(state);
+      emit();
+    },
+  };
+}
+
+function createActions(store: DemoStore): DemoActions {
+  const { dispatch, getState } = store;
+  return {
+    setRole: (role) => dispatch({ type: "setRole", role }),
+    setNeeds: (patch) => dispatch({ type: "setNeeds", patch }),
+    requestBooking: (listingId) => {
+      const id = nextBookingId(getState().bookings);
+      dispatch({ type: "requestBooking", listingId });
+      return getState().bookings.some((b) => b.id === id) ? id : "";
+    },
+    acceptRequest: (bookingId) => dispatch({ type: "acceptRequest", bookingId }),
+    declineRequest: (bookingId) => dispatch({ type: "declineRequest", bookingId }),
+    signContract: (bookingId, signerName) => dispatch({ type: "signContract", bookingId, signerName }),
+    pay: (bookingId) => dispatch({ type: "pay", bookingId }),
+    scanBox: (boxId, stage) => dispatch({ type: "scanBox", boxId, stage }),
+    addEvidence: (boxId, photo) => dispatch({ type: "addEvidence", boxId, photo }),
+    submitCheckIn: (bookingId) => dispatch({ type: "submitCheckIn", bookingId }),
+    scheduleRetrieval: (bookingId, at) => dispatch({ type: "scheduleRetrieval", bookingId, at }),
+    completeRetrieval: (bookingId) => dispatch({ type: "completeRetrieval", bookingId }),
+    advanceTo: (milestone) => dispatch({ type: "advanceTo", milestone }),
+    simulateIssue: (incidentType) => dispatch({ type: "simulateIssue", incidentType }),
+    resolveIssue: (incidentId, resolution) => dispatch({ type: "resolveIssue", incidentId, resolution }),
+    upsertListing: (draft) => {
+      const id = draft.id ?? newListingId(getState(), draft.title);
+      dispatch({ type: "upsertListing", draft: { ...draft, id } });
+      return getState().listings.some((l) => l.id === id) ? id : "";
+    },
+    setListingActive: (listingId, active) => dispatch({ type: "setListingActive", listingId, active }),
+    sendMessage: (threadId, body) => dispatch({ type: "sendMessage", threadId, body }),
+    markNotificationsRead: (role) => dispatch({ type: "markNotificationsRead", role }),
+    reset: () => dispatch({ type: "reset" }),
   };
 }
 
 const DemoContext = createContext<DemoContextValue | null>(null);
 
 export function DemoProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(stubReducer, undefined, createStubState);
+  const [store] = useState(createDemoStore);
+  const state = useSyncExternalStore(store.subscribe, store.getState, store.getServerState);
+  const actions = useMemo(() => createActions(store), [store]);
+  const selectors = useMemo(() => createSelectors(state), [state]);
 
-  const actions = useMemo<DemoActions>(
-    () => ({
-      setRole: (role) => dispatch({ type: "setRole", role }),
-      setNeeds: (patch) => dispatch({ type: "setNeeds", patch }),
-      requestBooking: () => "",
-      acceptRequest: noop,
-      declineRequest: noop,
-      signContract: noop,
-      pay: noop,
-      scanBox: noop,
-      addEvidence: noop,
-      submitCheckIn: noop,
-      scheduleRetrieval: noop,
-      completeRetrieval: noop,
-      advanceTo: noop,
-      simulateIssue: noop,
-      resolveIssue: noop,
-      upsertListing: () => "",
-      setListingActive: noop,
-      sendMessage: noop,
-      markNotificationsRead: noop,
-      reset: () => dispatch({ type: "reset" }),
-    }),
-    [],
-  );
-
-  const value = useMemo<DemoContextValue>(
-    () => ({ state, actions, selectors: createStubSelectors(state) }),
-    [state, actions],
-  );
+  const value = useMemo<DemoContextValue>(() => ({ state, actions, selectors }), [state, actions, selectors]);
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
 }
