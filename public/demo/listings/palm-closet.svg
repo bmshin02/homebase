@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Palm Closet Nook (illustration)">
+<rect width="800" height="600" fill="#FDF8F0"/>
+<rect x="24" y="24" width="752" height="552" rx="28" fill="none" stroke="#0064A4" stroke-opacity=".18" stroke-width="3"/>
+<g fill="none" stroke="#0064A4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="300" y="130" width="200" height="260"/><path d="M400 130 V390 M300 175 H500"/><circle cx="388" cy="270" r="6"/><circle cx="412" cy="270" r="6"/></g>
+<text x="400" y="475" text-anchor="middle" font-family="Fredoka, Nunito, system-ui, sans-serif" font-size="44" font-weight="600" fill="#14324A">Palm Closet Nook</text>
+<text x="400" y="520" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="24" fill="#5E6B76">Rancho San Joaquin · sample illustration</text>
+</svg>
