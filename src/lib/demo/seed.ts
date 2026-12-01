@@ -13,6 +13,7 @@ import {
   PACKING_BUFFER,
   PAYOUT_SPLIT,
 } from "./config";
+import { barcodeFor, sampleEvidence } from "./engine/boxes";
 import { addHours, daysBetween, midpointOf } from "./engine/dates";
 import type {
   Booking,
@@ -443,18 +444,23 @@ function createHB101(): Booking {
   const days = daysBetween(startDate, endDate);
   const itemsCuFt = boxCount * 3; // medium box ≈ 3 cu ft
 
-  const boxes: Box[] = Array.from({ length: boxCount }, (_, i) => ({
-    id: `${id}-${String(i + 1).padStart(2, "0")}`,
-    bookingId: id,
-    size: "medium",
-    status: "stored",
-    photos: [],
-    history: [
-      { at: paidAt, status: "packed" },
-      { at: movedInAt, status: "stored", stage: "move_in" },
-      { at: checkedInAt, status: "stored", stage: "midpoint", note: "Seen at midpoint check-in" },
-    ],
-  }));
+  // Photos taken at drop-off and at the midpoint check-in (same cycle as engine/boxes.ts).
+  const boxes: Box[] = Array.from({ length: boxCount }, (_, i) => {
+    const boxId = `${id}-${String(i + 1).padStart(2, "0")}`;
+    return {
+      id: boxId,
+      bookingId: id,
+      size: "medium",
+      barcode: barcodeFor(boxId),
+      status: "stored",
+      photos: [sampleEvidence("move_in", i)!, sampleEvidence("midpoint", i)!],
+      history: [
+        { at: paidAt, status: "packed" },
+        { at: movedInAt, status: "stored", stage: "move_in" },
+        { at: checkedInAt, status: "stored", stage: "midpoint", note: "Seen at midpoint check-in" },
+      ],
+    };
+  });
 
   return {
     id,

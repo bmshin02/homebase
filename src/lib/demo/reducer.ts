@@ -10,6 +10,7 @@
 import { createSeedState } from "./seed";
 import { DISPUTE_WINDOW_HOURS, HOST_RESPONSE_HOURS } from "./config";
 import { createBooking, canTransition, nextBookingId, transition } from "./engine/booking";
+import { addEvidence as addBoxEvidence, sampleEvidence, scanBox as scanBookingBox } from "./engine/boxes";
 import { estimateSpace } from "./engine/calculator";
 import { addHours, isBefore, startOfDay } from "./engine/dates";
 import { formatCents } from "./engine/money";
@@ -19,8 +20,6 @@ import type {
   Booking,
   BookingEvent,
   BookingStatus,
-  Box,
-  BoxStatus,
   DemoMilestone,
   DemoState,
   Incident,
@@ -76,7 +75,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case "scanBox":
       return scanBox(state, action.boxId, action.stage);
     case "addEvidence":
-      return updateBox(state, action.boxId, (box) => ({ ...box, photos: [...box.photos, action.photo] }));
+      return addEvidence(state, action.boxId, action.photo);
     case "submitCheckIn": {
       const next = applyEvent(state, action.bookingId, { type: "check_in" }, state.now);
       return next === state ? state : releaseIfAllowed(next, action.bookingId, "midpoint", state.now);
@@ -345,36 +344,35 @@ function releaseIfAllowed(
 
 // ---------- boxes ----------
 
-function updateBox(state: DemoState, boxId: string, fn: (box: Box, booking: Booking) => Box): DemoState {
-  const booking = state.bookings.find((b) => b.boxes.some((box) => box.id === boxId));
-  if (!booking) return state;
-  return replaceBooking(state, {
-    ...booking,
-    boxes: booking.boxes.map((box) => (box.id === boxId ? fn(box, booking) : box)),
-  });
+function bookingOfBox(state: DemoState, boxId: string): Booking | undefined {
+  return state.bookings.find((b) => b.boxes.some((box) => box.id === boxId));
 }
 
-const SCAN_STATUS: Record<ScanStage, BoxStatus | null> = {
-  move_in: "stored",
-  midpoint: null, // keep the current status
-  return: "returned",
-};
-
 /**
- * Records a scan in the box history. When the last box of a paid booking is scanned
- * in at move-in, the booking itself moves in.
+ * Scans a box with the engine's rules (`engine/boxes.ts`), taking a sample photo at move-in
+ * and midpoint. Invalid scans leave the state unchanged. When the last box of a paid booking
+ * is scanned in at move-in, the booking itself moves in.
  */
 function scanBox(state: DemoState, boxId: string, stage: ScanStage): DemoState {
-  const next = updateBox(state, boxId, (box) => {
-    const status = SCAN_STATUS[stage] ?? box.status;
-    return { ...box, status, history: [...box.history, { at: state.now, status, stage }] };
-  });
-  if (next === state || stage !== "move_in") return next;
-  const booking = next.bookings.find((b) => b.boxes.some((box) => box.id === boxId))!;
-  if (booking.status === "paid" && booking.boxes.every((box) => box.status === "stored")) {
-    return applyEvent(next, booking.id, { type: "move_in" }, state.now);
+  const booking = bookingOfBox(state, boxId);
+  if (!booking) return state;
+  const index = booking.boxes.findIndex((box) => box.id === boxId);
+  const photo = sampleEvidence(stage, index);
+  const scanned = scanBookingBox(booking, boxId, stage, state.now, { photo, actor: state.role });
+  if (scanned === booking) return state;
+  const next = replaceBooking(state, scanned);
+  if (stage === "move_in" && scanned.status === "paid" && scanned.boxes.every((box) => box.status === "stored")) {
+    return applyEvent(next, scanned.id, { type: "move_in" }, state.now);
   }
   return next;
+}
+
+/** Adds a photo to a box as the current role (no-op for an unknown box or empty path). */
+function addEvidence(state: DemoState, boxId: string, photo: string): DemoState {
+  const booking = bookingOfBox(state, boxId);
+  if (!booking) return state;
+  const next = addBoxEvidence(booking, boxId, photo, state.now, state.role);
+  return next === booking ? state : replaceBooking(state, next);
 }
 
 // ---------- advanceTo ----------

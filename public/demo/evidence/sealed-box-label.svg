@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Sealed box with a HomeBase label (sample photo)">
+<rect width="800" height="600" fill="#FDF8F0"/>
+<rect x="24" y="24" width="752" height="552" rx="28" fill="#FFF4BF" fill-opacity=".45" stroke="#0064A4" stroke-opacity=".18" stroke-width="3"/>
+<g fill="none" stroke="#0064A4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M220 230 L400 170 L580 230 L400 290 Z" fill="#FDF8F0"/>
+<path d="M220 230 V420 L400 480 V290"/>
+<path d="M580 230 V420 L400 480"/>
+<path d="M310 200 L490 260" stroke-opacity=".5"/>
+</g>
+<path d="M440 330 L540 297 L540 357 L440 390 Z" fill="#FDF8F0" stroke="#0064A4" stroke-width="4" stroke-linejoin="round"/>
+<path d="M452 336 V371 M460 333 V368 M466 331 V366 M476 328 V363 M482 326 V361 M494 322 V357 M502 319 V354 M510 317 V352 M518 314 V349 M528 311 V346" stroke="#14324A" stroke-width="4"/>
+<text x="400" y="545" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="24" fill="#5E6B76">Sealed and labeled · sample photo</text>
+</svg>

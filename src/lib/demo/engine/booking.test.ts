@@ -372,6 +372,51 @@ describe("boxes", () => {
     }
   });
 
+  it("adds custom boxes last, in order, and gives every box a barcode", () => {
+    const booking = newBooking({
+      needs: {
+        ...needs,
+        boxes: { small: 0, medium: 1, large: 0 },
+        largeItems: { bike: 1 },
+        customBoxes: [
+          { label: "Guitar case", lengthIn: 48, widthIn: 18, heightIn: 6, count: 1 },
+          { lengthIn: 12, widthIn: 12, heightIn: 12, count: 2 },
+          { label: "Bad", lengthIn: -1, widthIn: 12, heightIn: 12, count: 3 },
+          { label: "None", lengthIn: 10, widthIn: 10, heightIn: 10, count: 0 },
+        ],
+      },
+    });
+    const boxes = createBoxes(booking, T0);
+    expect(boxes.map((b) => [b.id, b.size, b.label, b.barcode])).toEqual([
+      ["HB-102-01", "medium", undefined, "HB1:HB-102-01"],
+      ["HB-102-02", "bike", undefined, "HB1:HB-102-02"],
+      ["HB-102-03", "custom", "Guitar case", "HB1:HB-102-03"],
+      ["HB-102-04", "custom", "Custom box", "HB1:HB-102-04"],
+      ["HB-102-05", "custom", "Custom box", "HB1:HB-102-05"],
+    ]);
+    expect(boxes.every((b) => b.status === "packed")).toBe(true);
+  });
+
+  it("attaches sample photos at move-in and midpoint check-in", () => {
+    const tPay = "2027-05-03T10:05:00.000Z";
+    const tMoveIn = "2027-06-15T18:00:00.000Z";
+    const tCheck = "2027-07-31T12:00:00.000Z";
+    let b = newBooking();
+    b = transition(b, { type: "accept" }, tPay);
+    b = transition(b, { type: "sign", signerName: "Alex" }, tPay);
+    b = transition(b, { type: "pay" }, tPay);
+    b = apply(b, { type: "move_in" }, tMoveIn);
+    for (const box of b.boxes) expect(box.photos).toHaveLength(1);
+    expect(b.boxes[0].photos[0]).toMatch(/^\/demo\/evidence\//);
+
+    b = apply(b, { type: "check_in" }, tCheck);
+    for (const box of b.boxes) {
+      expect(box.status).toBe("stored");
+      expect(box.photos).toHaveLength(2);
+      expect(box.history.at(-1)).toMatchObject({ at: tCheck, status: "stored", stage: "midpoint" });
+    }
+  });
+
   it("marks boxes stored on move-in and returned on retrieval, keeping missing ones missing", () => {
     const tPay = "2027-05-03T10:05:00.000Z";
     const tMoveIn = "2027-06-15T18:00:00.000Z";
