@@ -4,4 +4,5 @@
 export * from "./types";
 export { DemoProvider, useDemo } from "./store";
 export { formatCents } from "./engine/money";
+export { sizeCategoryLabel } from "./engine/calculator";
 export { MOVING_OPTIONS, COMMISSION_RATE, PAYOUT_SPLIT } from "./config";
