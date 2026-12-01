@@ -34,6 +34,8 @@ Vitest tests live next to engine code (`src/lib/demo/**/*.test.ts`). Before call
 - `src/app/(marketing)/`: public pages (`/`, `/how-it-works`, `/host`, `/faq`) sharing the site header and footer.
 - `src/components/brand/`: logo and hand-drawn `doodles.tsx` spot icons. `src/assets/illustrations/`: doodles cut from the logo concept art (transparent PNGs).
 - `src/components/site/`: header, footer, FAQ accordion, and marketing building blocks (`Section`, `StepCard`, `Feature`, `CtaBand`, `Highlight`, `Annotation`).
+- `src/app/student/`, `src/app/homeowner/`: the two portals, one page per tab. Tab list and empty-state copy live in `src/components/portal/nav.ts`.
+- `src/components/portal/`: portal shell (top bar, role sidebar, mobile drawer, demo banner slot) and building blocks (`StatCard`, `InfoCard`, `StatusBadge`, `Countdown`, `EmptyState`, `PageHeader`).
 - `src/content/faq.ts`: FAQ copy, used by `/faq` and `/host`.
 - `src/lib/demo/` (planned, Track B): demo engine. `types.ts` is the contract between tracks; read data through `useDemo()` only.
 - `src/lib/supabase/`: `client.ts` (browser) and `server.ts` (server-only) Supabase clients.
