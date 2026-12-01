@@ -19,8 +19,11 @@ const COLUMNS = [
   {
     title: "HomeBase",
     links: [
-      { href: "/faq#about", label: "About" },
-      { href: "/faq#safety", label: "Safety & payments" },
+      { href: "/about", label: "About" },
+      { href: "/help", label: "Help Center" },
+      { href: "/trust-safety", label: "Trust & Safety" },
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
     ],
   },
 ] as const;

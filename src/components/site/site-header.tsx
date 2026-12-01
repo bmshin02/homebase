@@ -9,9 +9,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/host", label: "Become a host" },
-  { href: "/faq", label: "FAQ" },
+  { href: "/find-storage", label: "Find Storage" },
+  { href: "/host", label: "Become a Host" },
+  { href: "/how-it-works", label: "How It Works" },
+  { href: "/trust-safety", label: "Trust & Safety" },
+  { href: "/demo", label: "Try Demo" },
+  { href: "/demo", label: "Sign In" },
 ] as const;
 
 export function SiteHeader() {
@@ -25,12 +28,12 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV.map((item) => {
-            const active = pathname === item.href;
+            const active = pathname === item.href && item.label !== "Sign In";
             return (
               <Link
-                key={item.href}
+                key={item.label}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -46,7 +49,7 @@ export function SiteHeader() {
 
         <button
           type="button"
-          className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "md:hidden")}
+          className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "lg:hidden")}
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -60,14 +63,14 @@ export function SiteHeader() {
         <nav
           id="mobile-nav"
           aria-label="Main"
-          className="border-t border-border px-4 pt-2 pb-4 md:hidden"
+          className="border-t border-border px-4 pt-2 pb-4 lg:hidden"
         >
           <ul className="flex flex-col">
             {NAV.map((item) => (
-              <li key={item.href}>
+              <li key={item.label}>
                 <Link
                   href={item.href}
-                  aria-current={pathname === item.href ? "page" : undefined}
+                  aria-current={pathname === item.href && item.label !== "Sign In" ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   className="flex min-h-12 items-center rounded-xl px-3 text-base font-bold text-ink hover:bg-primary-tint aria-[current=page]:text-primary"
                 >

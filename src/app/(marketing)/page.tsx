@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CheckIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { StorageSearchForm } from "@/components/site/storage-search-form";
 import {
   AgreementDoodle,
   BoxDoodle,
@@ -20,13 +21,14 @@ import {
   Container,
   CtaBand,
   Feature,
-  Highlight,
   Section,
   SectionHeading,
   StepCard,
 } from "@/components/site/marketing";
 import handoff from "@/assets/illustrations/handoff.png";
 import travel from "@/assets/illustrations/travel.png";
+
+const HOMEPAGE_HEADLINE = "Your belongings. A place to call home.";
 
 const TRUST_POINTS = [
   "ID-verified students and hosts",
@@ -42,16 +44,14 @@ export default function Home() {
         <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-6">
           <Annotation>store smarter. travel lighter. ↓</Annotation>
           <h1 className="text-[40px] leading-[1.05] font-semibold sm:text-[56px]">
-            Summer storage, <Highlight>five minutes</Highlight> from campus
+            {HOMEPAGE_HEADLINE}
           </h1>
           <p className="max-w-xl text-lg leading-relaxed">
-            HomeBase connects students with neighbors who have a spare garage, basement or closet.
-            Store your boxes, bike and mini fridge close by, and pay only for the weeks you&apos;re
-            gone.
+            Affordable local storage matched to your needs by HomeRobo.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/how-it-works" className={buttonVariants()}>
-              See how it works
+            <Link href="#find-your-space" className={buttonVariants()}>
+              Find storage
             </Link>
             <Link href="/host" className={buttonVariants({ variant: "outline" })}>
               Become a host
@@ -75,6 +75,10 @@ export default function Home() {
             className="h-auto w-full max-w-[460px]"
           />
         </div>
+      </Container>
+
+      <Container className="pb-12">
+        <StorageSearchForm />
       </Container>
 
       {/* Problem */}
@@ -109,13 +113,13 @@ export default function Home() {
         />
         <h3 className="mt-10 mb-5 text-2xl font-semibold">For students</h3>
         <ol className="grid gap-6 md:grid-cols-3">
-          <StepCard headingLevel={4} step={1} icon={<ListDoodle />} title="List your stuff">
+          <StepCard headingLevel={4} step={1} icon={<ListDoodle />} title="Tell us what you need">
             Type what you&apos;re storing. Our AI estimates how much space you need.
           </StepCard>
-          <StepCard headingLevel={4} step={2} icon={<PinDoodle />} title="Pick a space nearby">
+          <StepCard headingLevel={4} step={2} icon={<PinDoodle />} title="Get matched">
             Compare hosts by distance, price and dates, and request to book.
           </StepCard>
-          <StepCard headingLevel={4} step={3} icon={<BoxDoodle />} title="Drop it off">
+          <StepCard headingLevel={4} step={3} icon={<BoxDoodle />} title="Store securely">
             Get the address once you&apos;re confirmed. Pick everything up in the fall.
           </StepCard>
         </ol>
@@ -207,6 +211,11 @@ export default function Home() {
         </ul>
       </Section>
 
+      <CtaBand
+        title="Try the interactive demo"
+        body="No account or payment required."
+        primary={{ href: "/demo", label: "Try demo" }}
+      />
       <CtaBand
         title="Flying home, interning away, or between leases?"
         body="Leave your things five minutes from campus, or turn your spare space into summer income."
