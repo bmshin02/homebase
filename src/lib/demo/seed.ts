@@ -30,7 +30,7 @@ import type {
   StorageNeeds,
 } from "./types";
 
-export const DEMO_STATE_VERSION = 1;
+export const DEMO_STATE_VERSION = 2; // 2: P2 engine (barcodes, evidence, refunds, sender ids)
 
 /** A fresh copy of the original sample state. `reset()` restores exactly this. */
 export function createSeedState(): DemoState {
