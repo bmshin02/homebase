@@ -10,6 +10,24 @@ export const COMMISSION_RATE = 0.12;
 /** Host payout split: released after the midpoint check-in, then after retrieval + dispute window. */
 export const PAYOUT_SPLIT = { midpoint: 0.4, final: 0.6 } as const;
 
+/**
+ * Cancellation and refund policy (issue #26), applied by `settleCancellation` in
+ * engine/payouts.ts:
+ * - Before payment (requested, accepted, signed): nothing was charged, nothing moves.
+ * - Paid, before move-in: full refund, HomeBase's commission included; both payouts cancelled.
+ * - After move-in, before the midpoint check-in: the host is paid for the days used, up to
+ *   CANCEL_HOST_SHARE_CAP of their payout (the 40% midpoint payout), released at once.
+ * - After the midpoint check-in: the host keeps the 40% already released (no clawback).
+ * In both moved-in cases the 60% final payout is cancelled (it is only for completed stays),
+ * HomeBase keeps its commission on the days used, and a drop-off trip already made by
+ * movers is spent. The student gets everything else back.
+ */
+export const CANCEL_HOST_SHARE_CAP = PAYOUT_SPLIT.midpoint;
+/** After move-in, refund HomeBase's commission on the unused days. */
+export const CANCEL_REFUND_UNUSED_COMMISSION = true;
+/** After move-in, refund the return moving trip (it hasn't happened). */
+export const CANCEL_REFUND_RETURN_TRIP = true;
+
 /** Deadlines, in hours. */
 export const HOST_RESPONSE_HOURS = 18;
 export const CHECK_IN_WINDOW_HOURS = 48; // after the booking midpoint
