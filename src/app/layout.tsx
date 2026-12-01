@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Fredoka, Nunito, Patrick_Hand } from "next/font/google";
+import { DemoProvider } from "@/lib/demo";
+import { DemoGuide } from "@/components/demo/demo-guide";
 import "./globals.css";
 
 // Fonts from DESIGN.md: Fredoka for headings, Nunito for everything else,
@@ -37,7 +39,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${fredoka.variable} ${nunito.variable} ${patrickHand.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {/* One demo state for public pages, both portals and the guided demo (#23). */}
+        <DemoProvider>
+          {children}
+          <DemoGuide />
+        </DemoProvider>
+      </body>
     </html>
   );
 }

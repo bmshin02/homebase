@@ -194,11 +194,6 @@ function addTimeline(
   };
 }
 
-/** "2027-06-15T17:00:00.000Z" → "Jun 15" (UTC, so it's the same on every machine). */
-function shortDate(at: ISODateTime): string {
-  return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
 // ---------- bookings ----------
 
 function requestBooking(state: DemoState, listingId: string): DemoState {
