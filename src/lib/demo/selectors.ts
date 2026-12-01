@@ -2,7 +2,9 @@
  * Read-only views of the demo state (issue #12). Pure: `createSelectors(state)` returns
  * functions that compute from that state only.
  */
+import { DISPUTE_WINDOW_HOURS } from "./config";
 import { currentStep, stepsFor } from "./demoScript";
+import { addHours, startOfDay } from "./engine/dates";
 import { percentElapsed } from "./engine/booking";
 import { estimateSpace } from "./engine/calculator";
 import { findMatches } from "./engine/matching";
@@ -15,8 +17,12 @@ import type {
   Deadline,
   DemoSelectors,
   DemoState,
+  DemoMilestone,
   HomeownerOverview,
+  Message,
+  MilestoneInfo,
   Role,
+  Thread,
   StudentOverview,
 } from "./types";
 
@@ -35,6 +41,51 @@ const HOST_ACTIVE: ReadonlySet<BookingStatus> = new Set(["paid", "moved_in", "mi
 
 /** Bookings whose boxes are sitting in the host's space. */
 const OCCUPYING: ReadonlySet<BookingStatus> = new Set(["moved_in", "midpoint_checked"]);
+
+const STATUS_ORDER: BookingStatus[] = [
+  "requested",
+  "accepted",
+  "signed",
+  "paid",
+  "moved_in",
+  "midpoint_checked",
+  "retrieved",
+  "completed",
+];
+
+function reached(booking: Booking, status: BookingStatus): boolean {
+  const i = STATUS_ORDER.indexOf(booking.status);
+  return i >= 0 && i >= STATUS_ORDER.indexOf(status);
+}
+
+const MILESTONE_LABELS: Record<DemoMilestone, string> = {
+  acceptance: "Host accepts",
+  signing: "Contract signed",
+  move_in: "Move-in",
+  midpoint: "Midpoint check-in · 40%",
+  retrieval: "Retrieval",
+  final_payout: "Final payout · 60%",
+};
+
+/** Actual time once reached, otherwise when advanceTo() would place it. */
+function milestoneTimeline(booking: Booking | null): MilestoneInfo[] {
+  const order = Object.keys(MILESTONE_LABELS) as DemoMilestone[];
+  if (!booking) return order.map((m) => ({ milestone: m, label: MILESTONE_LABELS[m], at: null, reached: false }));
+  const retrievalAt = booking.retrievedAt ?? booking.retrievalAt ?? addHours(startOfDay(booking.endDate), 17);
+  const final = booking.payouts.find((p) => p.milestone === "final");
+  const info: Record<DemoMilestone, { at: string; reached: boolean }> = {
+    acceptance: { at: booking.acceptedAt ?? addHours(booking.requestedAt, 1), reached: reached(booking, "accepted") },
+    signing: { at: booking.signedAt ?? booking.acceptedAt ?? addHours(booking.requestedAt, 1), reached: reached(booking, "signed") },
+    move_in: { at: booking.movedInAt ?? addHours(startOfDay(booking.startDate), 17), reached: reached(booking, "moved_in") },
+    midpoint: { at: booking.checkedInAt ?? booking.midpointAt, reached: reached(booking, "midpoint_checked") },
+    retrieval: { at: retrievalAt, reached: reached(booking, "retrieved") },
+    final_payout: {
+      at: final?.releasedAt ?? booking.disputeWindowEndsAt ?? addHours(retrievalAt, DISPUTE_WINDOW_HOURS),
+      reached: final?.status === "released",
+    },
+  };
+  return order.map((m) => ({ milestone: m, label: MILESTONE_LABELS[m], ...info[m] }));
+}
 
 interface RuleItem extends ActionItem {
   bookingId: string;
@@ -91,7 +142,7 @@ function hostItem(booking: Booking, place: string): RuleItem | null {
         title: `Respond to request: Booking ${booking.id}`,
         detail: place,
         dueAt: booking.respondBy,
-        href: "/homeowner/requests",
+        href: "/homeowner/bookings",
         deadlineLabel: "Respond to request",
       };
     case "moved_in":
@@ -100,7 +151,7 @@ function hostItem(booking: Booking, place: string): RuleItem | null {
         title: `Required check-in: Booking ${booking.id}`,
         detail: place,
         dueAt: booking.checkInDueAt,
-        href: "/homeowner/check-ins",
+        href: "/homeowner/inventory",
         deadlineLabel: "Midpoint check-in due",
       };
     case "midpoint_checked":
@@ -211,7 +262,48 @@ export function createSelectors(state: DemoState): DemoSelectors {
       state.notifications
         .filter((n) => n.role === role && !n.read)
         .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)),
+    milestones: () =>
+      milestoneTimeline(state.activeBookingId ? (bookingById(state.activeBookingId) ?? null) : null),
+    offers: (placement) => state.offers.filter((o) => o.placement === placement),
+    threads: (role) => threadsFor(state, role, placeOf),
+    /** Oldest first. */
+    messages: (threadId) => sortByAt(state.messages.filter((m) => m.threadId === threadId)),
     steps: (role) => stepsFor(role),
     currentStep: (role) => currentStep(state, role),
   };
+}
+
+function sortByAt(messages: Message[]): Message[] {
+  return [...messages].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
+
+/**
+ * Threads a role can see: its support thread, plus one per booking it's part of
+ * (student: the demo student's bookings; homeowner: bookings on the demo host's listings).
+ * Most recent activity first.
+ */
+function threadsFor(
+  state: DemoState,
+  role: Role,
+  placeOf: (b: Booking) => string,
+): Thread[] {
+  const hostListingIds = new Set(state.listings.filter((l) => l.hostId === state.homeowner.id).map((l) => l.id));
+  const mine = state.bookings.filter((b) =>
+    role === "student" ? b.studentId === state.student.id : hostListingIds.has(b.listingId),
+  );
+  const nameOf = (id: string) =>
+    [state.student, state.homeowner, ...state.people].find((p) => p.id === id)?.firstName ?? "Guest";
+  const last = (threadId: string) => sortByAt(state.messages.filter((m) => m.threadId === threadId)).at(-1) ?? null;
+
+  const threads: Thread[] = mine.map((b) => {
+    const other = role === "student" ? nameOf(b.hostId) : nameOf(b.studentId);
+    return { id: b.id, title: `${other} · ${placeOf(b)} · ${b.id}`, bookingId: b.id, lastMessage: last(b.id) };
+  });
+  const supportId = `support-${role}`;
+  threads.push({ id: supportId, title: "HomeBase Support", bookingId: null, lastMessage: last(supportId) });
+  return threads.sort((a, b) => {
+    const ta = a.lastMessage?.at ?? "";
+    const tb = b.lastMessage?.at ?? "";
+    return ta < tb ? 1 : ta > tb ? -1 : 0;
+  });
 }

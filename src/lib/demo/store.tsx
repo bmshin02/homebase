@@ -108,7 +108,8 @@ function createActions(store: DemoStore): DemoActions {
     scheduleRetrieval: (bookingId, at) => dispatch({ type: "scheduleRetrieval", bookingId, at }),
     completeRetrieval: (bookingId) => dispatch({ type: "completeRetrieval", bookingId }),
     advanceTo: (milestone) => dispatch({ type: "advanceTo", milestone }),
-    simulateIssue: (incidentType) => dispatch({ type: "simulateIssue", incidentType }),
+    simulateIssue: (incidentType, bookingId) => dispatch({ type: "simulateIssue", incidentType, bookingId }),
+    cancelBooking: (bookingId, reason) => dispatch({ type: "cancelBooking", bookingId, reason }),
     resolveIssue: (incidentId, resolution) => dispatch({ type: "resolveIssue", incidentId, resolution }),
     upsertListing: (draft) => {
       const id = draft.id ?? newListingId(getState(), draft.title);

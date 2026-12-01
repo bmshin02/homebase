@@ -146,13 +146,13 @@ const FROM_ACCEPTED: Call[] = [
 
 describe("stepsFor", () => {
   const hrefs: Record<Role, string[]> = {
-    student: ["/find-storage", "/find-storage", "/find-storage", "/student/boxes", "/student", "/student/payments"],
+    student: ["/student/find-storage", "/student/find-storage", "/student/find-storage", "/student/boxes", "/student", "/student/payments"],
     homeowner: [
       "/host",
-      "/homeowner/requests",
-      "/homeowner/requests",
+      "/homeowner/bookings",
+      "/homeowner/bookings",
       "/homeowner/inventory",
-      "/homeowner/check-ins",
+      "/homeowner/inventory",
       "/homeowner/earnings",
     ],
   };

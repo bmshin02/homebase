@@ -138,7 +138,7 @@ export function transition(booking: Booking, event: BookingEvent, now: ISODateTi
     case "accept":
       return { ...next, status: "accepted", acceptedAt: now };
     case "decline":
-      return { ...next, status: "declined" };
+      return { ...next, status: "declined", declinedAt: now };
     case "sign":
       timelineEvent.note = `Signed by ${event.signerName}`;
       return { ...next, status: "signed", signedBy: event.signerName, signedAt: now };
@@ -168,7 +168,13 @@ export function transition(booking: Booking, event: BookingEvent, now: ISODateTi
       return { ...next, status: "completed", completedAt: now };
     case "cancel":
       timelineEvent.note = event.reason;
-      return { ...next, status: "cancelled", cancelledAt: now, cancelReason: event.reason };
+      return {
+        ...next,
+        status: "cancelled",
+        cancelledAt: now,
+        cancelReason: event.reason,
+        cancelledBy: event.by ?? "system",
+      };
   }
 }
 

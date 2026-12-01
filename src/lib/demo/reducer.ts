@@ -48,7 +48,8 @@ export type DemoAction =
   | { type: "scheduleRetrieval"; bookingId: string; at: ISODateTime }
   | { type: "completeRetrieval"; bookingId: string }
   | { type: "advanceTo"; milestone: DemoMilestone }
-  | { type: "simulateIssue"; incidentType: IncidentType }
+  | { type: "simulateIssue"; incidentType: IncidentType; bookingId?: string }
+  | { type: "cancelBooking"; bookingId: string; reason: string }
   | { type: "resolveIssue"; incidentId: string; resolution: string }
   | { type: "upsertListing"; draft: ListingDraft }
   | { type: "setListingActive"; listingId: string; active: boolean }
@@ -87,7 +88,9 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case "advanceTo":
       return advanceTo(state, action.milestone);
     case "simulateIssue":
-      return simulateIssue(state, action.incidentType);
+      return simulateIssue(state, action.incidentType, action.bookingId);
+    case "cancelBooking":
+      return cancelBooking(state, action.bookingId, action.reason);
     case "resolveIssue":
       return resolveIssue(state, action.incidentId, action.resolution);
     case "upsertListing":
@@ -210,7 +213,7 @@ function requestBooking(state: DemoState, listingId: string): DemoState {
     role: "homeowner",
     title: `New request: ${plural(itemCount(booking.needs), "box", "boxes")}, ${plural(estimate.days, "day")}`,
     body: `${state.student.firstName} wants to store at ${listing.title} (${id}). Respond within ${HOST_RESPONSE_HOURS} hours.`,
-    href: "/homeowner/requests",
+    href: "/homeowner/bookings",
   });
 }
 
@@ -224,6 +227,11 @@ function applyEvent(state: DemoState, bookingId: string, event: BookingEvent, no
   let next = transition(booking, event, now);
   if (event.type === "pay") next = { ...next, payouts: createPayouts(next.price) };
   return notify(replaceBooking(state, next), now, ...eventNotifications(state, next, event));
+}
+
+/** Cancels as the current role. The refund and payout policy belongs to #26. */
+function cancelBooking(state: DemoState, bookingId: string, reason: string): DemoState {
+  return applyEvent(state, bookingId, { type: "cancel", reason, by: state.role }, state.now);
 }
 
 function eventNotifications(state: DemoState, booking: Booking, event: BookingEvent): NotificationInput[] {
@@ -256,7 +264,7 @@ function eventNotifications(state: DemoState, booking: Booking, event: BookingEv
           role: "homeowner",
           title: `Contract signed: ${id}`,
           body: `${event.signerName} signed the storage contract. Payment is next.`,
-          href: "/homeowner/requests",
+          href: "/homeowner/bookings",
         },
       ];
     case "pay":
@@ -452,8 +460,9 @@ function runMilestone(state: DemoState, id: string, milestone: DemoMilestone): D
 // ---------- incidents ----------
 
 /** Minimal incidents (P2 #26 builds the full flow): opens one on the active booking. */
-function simulateIssue(state: DemoState, type: IncidentType): DemoState {
-  const booking = state.activeBookingId ? findBooking(state, state.activeBookingId) : undefined;
+function simulateIssue(state: DemoState, type: IncidentType, bookingId?: string): DemoState {
+  const targetId = bookingId ?? state.activeBookingId;
+  const booking = targetId ? findBooking(state, targetId) : undefined;
   if (!booking) return state;
   const now = state.now;
   const incidentId = `INC-${state.incidents.length + 1}`;
@@ -613,7 +622,14 @@ function sendMessage(state: DemoState, threadId: string, body: string): DemoStat
     ...state,
     messages: [
       ...state.messages,
-      { id: `msg-${state.messages.length + 1}`, threadId, from: state.role, body: text, at: state.now },
+      {
+        id: `msg-${state.messages.length + 1}`,
+        threadId,
+        from: state.role,
+        senderId: state.role === "student" ? state.student.id : state.homeowner.id,
+        body: text,
+        at: state.now,
+      },
     ],
   };
 }

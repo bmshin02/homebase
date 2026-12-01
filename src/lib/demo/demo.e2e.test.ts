@@ -33,7 +33,8 @@ function createHarness() {
     scheduleRetrieval: (bookingId, at) => apply({ type: "scheduleRetrieval", bookingId, at }),
     completeRetrieval: (bookingId) => apply({ type: "completeRetrieval", bookingId }),
     advanceTo: (milestone) => apply({ type: "advanceTo", milestone }),
-    simulateIssue: (incidentType) => apply({ type: "simulateIssue", incidentType }),
+    simulateIssue: (incidentType, bookingId) => apply({ type: "simulateIssue", incidentType, bookingId }),
+    cancelBooking: (bookingId, reason) => apply({ type: "cancelBooking", bookingId, reason }),
     resolveIssue: (incidentId, resolution) => apply({ type: "resolveIssue", incidentId, resolution }),
     upsertListing: (draft) => {
       const id = draft.id ?? newListingId(state, draft.title);

@@ -47,7 +47,8 @@ actions.acceptRequest(booking.id);
 | `submitCheckIn(id)` | Midpoint check-in; releases the 40% |
 | `scheduleRetrieval(id, at)` / `completeRetrieval(id)` | Retrieval; starts the dispute window |
 | `advanceTo(milestone)` | Jump the clock to acceptance, signing, move_in, midpoint, retrieval or final_payout on the active booking, doing any steps it skipped (see below) |
-| `simulateIssue(type)` / `resolveIssue(id, text)` | Missing box, overdue check-in, cancellation on the active booking. An open issue holds the final 60% |
+| `simulateIssue(type, bookingId?)` / `resolveIssue(id, text)` | Missing box, overdue check-in, cancellation (default: the active booking). An open issue holds the final 60% |
+| `cancelBooking(id, reason)` | Cancel as the current role; refund policy comes with #26 |
 | `upsertListing(draft)` → id / `setListingActive(id, on)` | Host's My Spaces (demo host's listings only) |
 | `sendMessage(threadId, body)` / `markNotificationsRead(role)` | Messages and notifications |
 | `reset()` | Back to the original sample state |
@@ -77,6 +78,9 @@ Key steps notify the other role (new request, accepted, signed, paid, moved in, 
 | `homeownerOverview()` | The demo host's earnings (total / paid / pending), active bookings (paid through retrieved), occupancy of active listings, pending requests, and tasks with links into `/homeowner/...` |
 | `upcomingDeadlines(role?)` | Deadlines from the same rules that are still ahead of `state.now`, soonest first |
 | `unreadNotifications(role)` | Unread notifications for a role, newest first |
+| `milestones()` | The active booking's timeline (acceptance → final payout) with times and reached flags, for the control bar and countdowns |
+| `offers(placement)` | Sponsored offers for `student_overview` or `booking_confirmation`; always label them "Sponsored" |
+| `threads(role)`, `messages(threadId)` | Message threads a role can see (support + its bookings), and a thread's messages oldest first. Use `senderId` to show who wrote each one |
 | `steps(role)`, `currentStep(role)` | Guided demo steps (#13) |
 
 Display helpers: `formatCents`, `sizeCategoryLabel`.
@@ -98,3 +102,11 @@ Display helpers: `formatCents`, `sizeCategoryLabel`.
 | `demoScript.ts` | #13 | Guided Student/Host 01–06 steps |
 
 Engine functions are pure (no `Date.now()`, no mutation) and tested with Vitest next to the file (`*.test.ts`). Run `npm test`.
+
+## Routes the engine links to
+
+Guided steps and dashboard to-dos link into the portal tabs in `src/components/portal/nav.ts`: `/student`, `/student/find-storage`, `/student/bookings`, `/student/boxes`, `/student/moving`, `/student/payments`, `/homeowner`, `/homeowner/bookings` (requests & bookings), `/homeowner/inventory` (inventory & check-ins), `/homeowner/earnings`, and `/host` (Become a Host calculator). If a tab moves, update the hrefs in `demoScript.ts`, `selectors.ts` and `reducer.ts`.
+
+## Custom boxes
+
+`needs.customBoxes` holds boxes the student measured (`{ label?, lengthIn, widthIn, heightIn, count }`); the calculator adds their volume to the presets.
