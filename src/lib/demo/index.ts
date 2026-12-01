@@ -1,0 +1,7 @@
+/**
+ * Public entry for the demo engine. Track A imports from "@/lib/demo" only.
+ */
+export * from "./types";
+export { DemoProvider, useDemo } from "./store";
+export { formatCents } from "./engine/money";
+export { MOVING_OPTIONS, COMMISSION_RATE, PAYOUT_SPLIT } from "./config";
