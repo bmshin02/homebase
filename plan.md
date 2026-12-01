@@ -182,14 +182,29 @@ Priorities 1 and 2 run entirely on a client-side **demo engine** in `src/lib/dem
 
 ## 9. Open Items / Decisions Needed
 
-Tracked in #4 (defaults listed there so nothing is blocked) and #49 (legal, insurance, payment holding).
+The provisional defaults in [issue #4](https://github.com/bmshin02/homebase/issues/4) match the demo engine and seed data. Team confirmation is pending.
 
-- **Launch campus:** the blueprint uses UC Irvine; confirm it as the demo campus (map center, seed data, `.edu` domain).
-- **Pricing:** price per month vs. a flat summer price; commission %; moving method prices.
-- **Payout split:** confirm 40% at midpoint / 60% after retrieval, and the dispute window length.
-- **Deadlines:** host response window (blueprint example: 18 hours) and check-in due times.
-- **Homepage headline:** blueprint copy ("Your belongings. A place to call home.") vs. the current one.
-- **Liability:** what the storage agreement says about damage/loss; banned items list. Validate payment holding limits, insurance and contract enforcement before any real launch.
+| Decision | Provisional demo default |
+|---|---|
+| Demo campus | UC Irvine |
+| Storage pricing | Monthly rate, prorated by day using a 30-day billing month |
+| Commission | 12% of storage, charged to the student as a separate checkout line |
+| Moving prices | Self drop-off $0, host pickup $35, partner movers $60, all one way |
+| Host payout | 40% after midpoint check-in and 60% after retrieval, subject to the dispute window |
+| Dispute window | 48 hours after retrieval |
+| Host response window | 18 hours |
+| Check-in deadline | 48 hours after the midpoint date |
+| Homepage headline | Proposed blueprint copy: “Your belongings. A place to call home.” The team still needs to choose between this and the current headline. |
+| Liability and banned items | Use the draft FAQ copy for the demo. Confirm launch terms in issue #49. |
+
+- **Demo vs. real:** confirm the website is a working prototype with seeded data and test payments, not a live business.
+
+### Pre-launch research ([issue #49](https://github.com/bmshin02/homebase/issues/49))
+
+- **Storage agreement.** Keep the FAQ and agreement draft-only for the demo. For launch, identify the contracting parties and who has custody of the belongings. Draft terms for damage and loss, prohibited items, scheduled access, evidence and claims, and missed retrieval. Have California counsel determine whether the Self-Service Storage Facility Act applies to residential hosts and confirm any required notices and procedures before an abandoned item may be moved, sold, or disposed of. The 48-hour demo dispute window controls the simulated payout. Any launch claims deadline needs its own review. [California Self-Service Storage Facility Act](https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=BPC&division=8.&title=&part=&chapter=10.&article=)
+- **Insurance.** Keep insurance and protection claims out of the demo. Before launch, compare existing renters or homeowners coverage for off-premises belongings with coverage offered through a licensed insurer or broker. Ask about residential host eligibility, coverage in transit, theft and water damage, limits, deductibles, and claims handling. California has a limited self-service storage insurance license. Confirm with a licensed broker and counsel whether HomeBase or its hosts qualify and how a platform-funded protection plan would be regulated. [California Department of Insurance](https://www.insurance.ca.gov/0200-industry/0050-renew-license/0200-requirements/self-service-storage/)
+- **40/60 payments.** Keep the milestone schedule simulated or in Stripe test mode. For launch, evaluate a captured student charge with separate Connect transfers of 40% after midpoint check-in and 60% after retrieval plus the 48-hour dispute window. Standard online card authorizations generally last five to seven days. Stripe lists two years for US manual payouts from a connected-account balance and explicitly excludes escrow services. Confirm with Stripe the permitted delay for transfers from the platform balance for the longest booking and agree on refund, reversal, and chargeback handling before taking live payments. [Card authorization windows](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method) · [Separate charges and transfers](https://docs.stripe.com/connect/separate-charges-and-transfers) · [Manual payouts](https://docs.stripe.com/connect/manual-payouts)
+- **E-signature.** For launch, capture each party’s affirmative consent and intent to sign, record identity, agreement version and signing time, and give both parties a downloadable copy of the signed agreement. The federal E-SIGN Act recognizes electronic records and signatures for covered transactions and sets conditions for delivering legally required consumer disclosures electronically. Have counsel review the consent flow, record retention, and California notice requirements for this agreement. [15 U.S.C. § 7001](https://www.govinfo.gov/link/uscode/15/7001)
 
 ## 10. Build Plan
 

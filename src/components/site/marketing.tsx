@@ -92,17 +92,20 @@ export function StepCard({
 export function Feature({
   icon,
   title,
+  headingLevel = 3,
   children,
 }: {
   icon: ReactNode;
   title: string;
+  headingLevel?: 2 | 3;
   children: ReactNode;
 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <li className="flex gap-4">
       {icon}
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-xl font-medium">{title}</h3>
+        <Heading className="text-xl font-medium">{title}</Heading>
         <p className="text-base leading-relaxed">{children}</p>
       </div>
     </li>
