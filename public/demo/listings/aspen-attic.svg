@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Aspen Attic (illustration)">
+<rect width="800" height="600" fill="#FFF4BF"/>
+<rect x="24" y="24" width="752" height="552" rx="28" fill="none" stroke="#0064A4" stroke-opacity=".18" stroke-width="3"/>
+<g fill="none" stroke="#0064A4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M230 390 L400 140 L570 390 Z"/><circle cx="400" cy="250" r="26"/><path d="M374 250 H426 M400 224 V276"/><rect x="330" y="330" width="60" height="60" fill="#FFD100"/><rect x="400" y="345" width="50" height="45"/></g>
+<text x="400" y="475" text-anchor="middle" font-family="Fredoka, Nunito, system-ui, sans-serif" font-size="44" font-weight="600" fill="#14324A">Aspen Attic</text>
+<text x="400" y="520" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="24" fill="#5E6B76">University Park · sample illustration</text>
+</svg>
