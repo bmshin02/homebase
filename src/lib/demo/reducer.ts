@@ -19,7 +19,19 @@ import {
   type NotificationInput,
   type NotificationNames,
 } from "./engine/notifications";
-import { canReleasePayout, createPayouts, releasePayout } from "./engine/payouts";
+import { formatCents } from "./engine/money";
+import { canReleasePayout, createPayouts, releasePayout, settleCancellation } from "./engine/payouts";
+import {
+  canSimulateIssue,
+  DEFAULT_RESOLUTION,
+  describeIncident,
+  HOST_CANCEL_REASON,
+  markBoxMissing,
+  missingBoxCandidate,
+  nextIncidentId,
+  resolveIncident,
+  restoreMissingBox,
+} from "./engine/incidents";
 import { priceBooking } from "./engine/pricing";
 import { bookingThreadReply, supportReply, supportThreadId } from "./engine/support";
 import { nextScheduledStep, overdueReminders } from "./engine/time";
@@ -220,9 +232,70 @@ function applyEvent(state: DemoState, bookingId: string, event: BookingEvent, no
   return notify(replaceBooking(state, next), now, ...eventNotifications(state, next, event));
 }
 
-/** Cancels as the current role. The refund and payout policy belongs to #26. */
+/** Cancels as the current role, applying the refund policy (see cancelWithRefund). */
 function cancelBooking(state: DemoState, bookingId: string, reason: string): DemoState {
-  return applyEvent(state, bookingId, { type: "cancel", reason, by: state.role }, state.now);
+  return cancelWithRefund(state, bookingId, reason, state.role);
+}
+
+/**
+ * Cancels a booking and settles the money (engine/payouts.ts settleCancellation, policy in
+ * config.ts): records booking.refund once paid, releases what the host keeps, cancels the
+ * rest of the payouts, marks stored boxes returned (the student collects them), and tells
+ * both roles. No-op if the booking can't be cancelled.
+ */
+function cancelWithRefund(state: DemoState, bookingId: string, reason: string, by: Role | "system"): DemoState {
+  const booking = findBooking(state, bookingId);
+  const now = state.now;
+  const event: BookingEvent = { type: "cancel", reason, by };
+  if (!booking || !canTransition(booking, event, now)) return state;
+  const settlement = settleCancellation(booking, now);
+
+  let s = applyEvent(state, bookingId, event, now);
+  let next: Booking = { ...findBooking(s, bookingId)!, payouts: settlement.payouts };
+  // The student collects whatever is in storage, which frees the host's space.
+  next = {
+    ...next,
+    boxes: next.boxes.map((box) =>
+      box.status === "stored"
+        ? {
+            ...box,
+            status: "returned",
+            history: [...box.history, { at: now, status: "returned", stage: "return", note: "Collected after cancellation" }],
+          }
+        : box,
+    ),
+  };
+  if (settlement.stage !== "before_payment") {
+    next = { ...next, refund: { amount: settlement.refund, at: now, reason: settlement.summary } };
+  }
+  for (const payout of settlement.payouts) {
+    const before = booking.payouts.find((p) => p.milestone === payout.milestone);
+    if (payout.status === "released" && before?.status !== "released") {
+      next = addTimeline(next, "payout_released", now, "system", `${formatCents(payout.amount)} kept by the host after cancellation`);
+    }
+  }
+  s = replaceBooking(s, next);
+
+  // "Booking cancelled" notices come from applyEvent (engine/notifications.ts, #28);
+  // these add only the money: the student's refund and what the host keeps.
+  const money: NotificationInput[] = [];
+  if (settlement.stage !== "before_payment") {
+    money.push({
+      role: "student",
+      title: `Refund for ${bookingId}: ${formatCents(settlement.refund)}`,
+      body: settlement.summary,
+      href: "/student/payments",
+    });
+  }
+  if (settlement.hostKeeps > 0) {
+    money.push({
+      role: "homeowner",
+      title: `You keep ${formatCents(settlement.hostKeeps)} from ${bookingId}`,
+      body: "The rest of the payout is cancelled.",
+      href: "/homeowner/earnings",
+    });
+  }
+  return notify(s, now, ...money.filter((n) => concerns(s, next, n.role)));
 }
 
 /** The other party's notifications for a booking event (copy in `engine/notifications.ts`). */
@@ -411,45 +484,34 @@ function runMilestone(state: DemoState, id: string, milestone: DemoMilestone): D
 
 // ---------- incidents ----------
 
-/** Minimal incidents (P2 #26 builds the full flow): opens one on the active booking. */
+/**
+ * Opens an incident on `bookingId` (default: the active booking); rules in engine/incidents.ts.
+ * No-op when the booking's status doesn't allow that issue or one of the same type is open.
+ * - missing_box: marks the last stored (else returned) box missing; the 60% stays held.
+ * - overdue_checkin: the 40% stays held until it's resolved.
+ * - cancellation: the host cancels and the refund policy applies right away.
+ */
 function simulateIssue(state: DemoState, type: IncidentType, bookingId?: string): DemoState {
   const targetId = bookingId ?? state.activeBookingId;
   const booking = targetId ? findBooking(state, targetId) : undefined;
-  if (!booking) return state;
+  if (!booking || !canSimulateIssue(booking, type, state.incidents)) return state;
   const now = state.now;
-  const incidentId = `INC-${state.incidents.length + 1}`;
+  const incidentId = nextIncidentId(state.incidents);
 
-  let next = booking;
-  let boxId: string | undefined;
-  let description: string;
-  switch (type) {
-    case "missing_box": {
-      const box =
-        booking.boxes.findLast((b) => b.status === "stored") ??
-        booking.boxes.findLast((b) => b.status === "returned");
-      if (box) {
-        boxId = box.id;
-        next = {
-          ...next,
-          boxes: next.boxes.map((b) =>
-            b.id === box.id
-              ? { ...b, status: "missing", history: [...b.history, { at: now, status: "missing", note: incidentId }] }
-              : b,
-          ),
-        };
-        description = `Box ${box.id} (${box.size.replace(/_/g, " ")}) wasn't found at the last scan.`;
-      } else {
-        description = `A box from ${booking.id} is missing.`;
-      }
-      break;
-    }
-    case "overdue_checkin":
-      description = `The midpoint check-in for ${booking.id} was due ${shortDate(booking.checkInDueAt)} and hasn't been submitted.`;
-      break;
-    case "cancellation":
-      description = `${state.student.firstName} asked to cancel ${booking.id}.`;
-      break;
+  let base = state;
+  if (type === "cancellation") {
+    base = cancelWithRefund(state, booking.id, HOST_CANCEL_REASON, "homeowner");
+    if (base === state) return state;
   }
+  let next = findBooking(base, booking.id)!;
+  const box = type === "missing_box" ? missingBoxCandidate(next) : undefined;
+  const boxId = box?.id;
+  if (box) next = markBoxMissing(next, box.id, incidentId, now);
+  const description = describeIncident(type, next, {
+    box,
+    hostName: state.homeowner.firstName,
+    refundText: next.refund?.reason,
+  });
   next = addTimeline(next, "incident_opened", now, "system", description);
 
   const incident: Incident = {
@@ -461,7 +523,7 @@ function simulateIssue(state: DemoState, type: IncidentType, bookingId?: string)
     ...(boxId ? { boxId } : {}),
     description,
   };
-  const s: DemoState = { ...replaceBooking(state, next), incidents: [...state.incidents, incident] };
+  const s: DemoState = { ...replaceBooking(base, next), incidents: [...base.incidents, incident] };
   return notify(
     s,
     now,
@@ -471,32 +533,24 @@ function simulateIssue(state: DemoState, type: IncidentType, bookingId?: string)
 }
 
 /**
- * Resolves an open incident. A missing box goes back to the status it had before. If the
- * booking already completed with its final payout held for this incident, it's released.
+ * Resolves an open incident (empty text gets a default resolution):
+ * - missing_box: the box goes back (returned after retrieval, else its earlier status), and
+ *   a final 60% held only by this incident is released if the dispute window has closed.
+ * - overdue_checkin: performs the check-in if the booking is still moved_in and releases the 40%.
+ * - cancellation: just closes it; the refund was applied when it opened.
  */
-function resolveIssue(state: DemoState, incidentId: string, resolution: string): DemoState {
+function resolveIssue(state: DemoState, incidentId: string, text: string): DemoState {
   const incident = state.incidents.find((i) => i.id === incidentId);
   if (!incident || incident.status !== "open") return state;
   const now = state.now;
+  const resolution = text.trim() || DEFAULT_RESOLUTION[incident.type];
 
-  let s: DemoState = {
-    ...state,
-    incidents: state.incidents.map((i) =>
-      i.id === incidentId ? { ...i, status: "resolved", resolvedAt: now, resolution } : i,
-    ),
-  };
+  let s: DemoState = { ...state, incidents: resolveIncident(state.incidents, incidentId, resolution, now) };
   const booking = findBooking(s, incident.bookingId);
   if (booking) {
     let next = booking;
-    if (incident.boxId) {
-      next = {
-        ...next,
-        boxes: next.boxes.map((b) => {
-          if (b.id !== incident.boxId || b.status !== "missing") return b;
-          const before = b.history.findLast((h) => h.status !== "missing")?.status ?? "stored";
-          return { ...b, status: before, history: [...b.history, { at: now, status: before, note: resolution }] };
-        }),
-      };
+    if (incident.type === "missing_box" && incident.boxId) {
+      next = restoreMissingBox(next, incident.boxId, resolution, now);
     }
     s = replaceBooking(s, addTimeline(next, "incident_resolved", now, "system", resolution));
   }
@@ -506,6 +560,12 @@ function resolveIssue(state: DemoState, incidentId: string, resolution: string):
     { role: "student", title: `Issue resolved: ${incident.bookingId}`, body: resolution, href: "/student/bookings" },
     { role: "homeowner", title: `Issue resolved: ${incident.bookingId}`, body: resolution, href: "/homeowner/inventory" },
   );
+  if (incident.type === "overdue_checkin") {
+    if (findBooking(s, incident.bookingId)?.status === "moved_in") {
+      s = applyEvent(s, incident.bookingId, { type: "check_in" }, now);
+    }
+    s = releaseIfAllowed(s, incident.bookingId, "midpoint", now);
+  }
   return releaseIfAllowed(s, incident.bookingId, "final", now);
 }
 

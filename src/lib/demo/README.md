@@ -48,7 +48,7 @@ actions.acceptRequest(booking.id);
 | `scheduleRetrieval(id, at)` / `completeRetrieval(id)` | Retrieval; starts the dispute window |
 | `advanceTo(milestone)` | Jump the clock to acceptance, signing, move_in, midpoint, retrieval or final_payout on the active booking, doing any steps it skipped (see below) |
 | `simulateIssue(type, bookingId?)` / `resolveIssue(id, text)` | Missing box, overdue check-in, cancellation (default: the active booking). An open issue holds the final 60% |
-| `cancelBooking(id, reason)` | Cancel as the current role; refund policy comes with #26 |
+| `cancelBooking(id, reason)` | Cancel as the current role; applies the refund policy (see "Issues and refunds") |
 | `upsertListing(draft)` → id / `setListingActive(id, on)` | Host's My Spaces (demo host's listings only) |
 | `sendMessage(threadId, body)` / `markNotificationsRead(role)` | Messages and notifications |
 | `reset()` | Back to the original sample state |
@@ -136,3 +136,22 @@ Guided steps and dashboard to-dos link into the portal tabs in `src/components/p
   Any other scan does nothing. Each scan adds `{ at, status, stage }` to `box.history` and a `box_scanned` timeline event. Scanning the last box of a paid booking in moves the booking in.
 - **Progress:** `scanProgress(booking, stage)` → `{ scanned, total }` (boxes with at least one scan at that stage).
 - **Evidence:** `addEvidence(boxId, photo)` appends to `box.photos` and adds an `evidence_added` event. Move-in (by scan or `advanceTo`) gives every box a sample photo from `/demo/evidence/`, and the midpoint check-in adds one to each stored box not yet scanned at the midpoint.
+
+## Issues and refunds (#26)
+
+Rules live in `engine/incidents.ts` (issues) and `engine/payouts.ts` (`settleCancellation`); policy settings are in `config.ts`. At most one open incident of each type per booking; `simulateIssue` does nothing when the booking isn't at a stage where that issue makes sense.
+
+| Issue | Can open when | While open | `resolveIssue` |
+|---|---|---|---|
+| `missing_box` | Boxes are stored or returned and the final payout isn't out | One box is `missing`; the 60% stays held | Box goes back (`returned` after retrieval); the 60% is released if the dispute window has closed |
+| `overdue_checkin` | `moved_in` (or `midpoint_checked`, recorded as a late check-in) | The 40% (and the 60%) stay held | Does the check-in if still `moved_in`, releases the 40% |
+| `cancellation` | Any stage before retrieval | The host cancels (`cancelledBy: "homeowner"`) and the refund applies at once | Closes it |
+
+Refund policy (`booking.refund = { amount, at, reason }`, where `reason` explains the amount):
+
+- **Before payment** (requested, accepted, signed): nothing was charged; no refund.
+- **Paid, before move-in:** full refund, HomeBase fee included. Both payouts `cancelled`.
+- **In storage, before the midpoint check-in:** the host is paid for the days used (storage price × days used / days booked), capped at 40% of their payout, released at once as the midpoint payout. The final payout is `cancelled`.
+- **After the midpoint check-in:** the host keeps the 40% already released (no clawback). The final payout is `cancelled`.
+- After move-in, HomeBase keeps its fee on the days used, and a drop-off already made by partner movers is spent. Everything else goes back to the student: unused storage, its fee, the return trip, and any of the host's share above the cap. `refund + host + HomeBase = total`.
+- Stored boxes are marked `returned` (the student collects them). Host earnings count what the host kept from cancelled bookings and never count cancelled payouts.
