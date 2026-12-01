@@ -68,6 +68,10 @@ Runs each milestone up to the one you pick, in order. Each moves the clock forwa
 
 Key steps notify the other role (new request, accepted, signed, paid, moved in, midpoint report, payouts, issues).
 
+Other bookings follow the clock too (#25, `engine/time.ts`): whenever it moves forward, every booking except the active one takes the steps whose time has passed, at their scheduled times (check-in at the midpoint + 40%, retrieval at `retrievalAt`, dispute window close + 60% unless an issue is open). Requested, accepted, signed and paid bookings wait for a person. A missed host response or midpoint check-in adds one "… overdue: HB-1xx" notification to the host.
+
+Countdown helpers for deadlines: `formatCountdown(now, dueAt)` ("Due in 32 hours", "Due in 3 days", "Overdue by 2 hours"), `isOverdue(now, dueAt)`, `formatDemoDate(at, { withYear })` ("Jun 15", "Jun 15, 2027").
+
 ### Selectors
 
 | Selector | Returns |

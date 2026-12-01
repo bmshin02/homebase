@@ -105,11 +105,11 @@ describe("guided demo, end to end", () => {
     play(h, "homeowner", 6);
     expectFinished(h.state);
 
-    // Host earnings include HB-101 ($340) plus HB-102, all of HB-102 released
+    // Host earnings include HB-101 ($340) plus HB-102; HB-101 finished in the background (#25), so all is released
     const end = createSelectors(h.state).homeownerOverview().earnings;
     const hb102 = h.state.bookings.find((b) => b.id === "HB-102")!;
     expect(end.total).toBe(34000 + hb102.price.hostPayout);
-    expect(end.paid).toBe(13600 + hb102.price.hostPayout);
+    expect(end.paid).toBe(34000 + hb102.price.hostPayout);
 
     // Student view agrees: same booking, finished, nothing left in storage
     h.actions.setRole("student");

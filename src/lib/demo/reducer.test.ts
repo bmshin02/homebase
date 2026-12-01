@@ -98,7 +98,8 @@ describe("demoReducer: happy path", () => {
     expect(booking(s).status).toBe("midpoint_checked");
     expect(booking(s).payouts[0]).toMatchObject({ status: "released", releasedAt: s.now });
     expect(createSelectors(s).studentOverview().percentElapsed).toBeCloseTo(50, 0);
-    expect(createSelectors(s).homeownerOverview().earnings.paid).toBe(13600 + 11052);
+    // HB-101 finished in the background on its own dates (#25): its 60% is paid too
+    expect(createSelectors(s).homeownerOverview().earnings.paid).toBe(34000 + 11052);
 
     s = run([{ type: "advanceTo", milestone: "retrieval" }], s);
     expect(booking(s).status).toBe("retrieved");
@@ -111,8 +112,8 @@ describe("demoReducer: happy path", () => {
     expect(booking(s).payouts.map((p) => p.status)).toEqual(["released", "released"]);
     expect(createSelectors(s).homeownerOverview().earnings).toEqual({
       total: 34000 + 27630,
-      paid: 13600 + 27630,
-      pending: 20400,
+      paid: 34000 + 27630,
+      pending: 0,
     });
     expect(s.notifications.at(-1)).toMatchObject({ role: "homeowner", title: "Final payout released: $165.78" });
   });

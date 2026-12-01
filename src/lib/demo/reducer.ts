@@ -15,6 +15,7 @@ import { addHours, isBefore, startOfDay } from "./engine/dates";
 import { formatCents } from "./engine/money";
 import { canReleasePayout, createPayouts, releasePayout } from "./engine/payouts";
 import { priceBooking } from "./engine/pricing";
+import { nextScheduledStep, overdueReminders } from "./engine/time";
 import type {
   Booking,
   BookingEvent,
@@ -134,9 +135,12 @@ function listingTitle(state: DemoState, listingId: string): string {
   return state.listings.find((l) => l.id === listingId)?.title ?? "your space";
 }
 
-/** Moves the simulated clock to `at` if it's later; never backward. */
+/**
+ * Moves the simulated clock to `at` if it's later; never backward. Background bookings
+ * follow the clock and missed deadlines get a reminder (progressBackground).
+ */
 function clockTo(state: DemoState, at: ISODateTime): DemoState {
-  return isBefore(state.now, at) ? { ...state, now: at } : state;
+  return isBefore(state.now, at) ? progressBackground({ ...state, now: at }, at) : state;
 }
 
 interface NotificationInput {
@@ -341,6 +345,37 @@ function releaseIfAllowed(
     body: `${payout.pct}% of your ${booking.id} payout is on its way.`,
     href: "/homeowner/earnings",
   });
+}
+
+/**
+ * What happens on its own when the clock reaches `now` (#25). Every booking except the
+ * active one takes the steps whose time has come (engine/time.ts), each at its scheduled
+ * time, releasing payouts the rules allow. Then each missed deadline gets one reminder.
+ * Notifications only go to a role whose demo persona is part of the booking (the demo
+ * student's own bookings concern both roles), so Jordan's HB-101 doesn't notify the student.
+ */
+function progressBackground(state: DemoState, now: ISODateTime): DemoState {
+  const concerns = (booking: Booking, role: Role) =>
+    booking.studentId === state.student.id || (role === "homeowner" && booking.hostId === state.homeowner.id);
+  let s = state;
+  for (const { id } of state.bookings) {
+    if (id === state.activeBookingId) continue;
+    for (let step = nextScheduledStep(findBooking(s, id)!, now); step; step = nextScheduledStep(findBooking(s, id)!, now)) {
+      const booking = findBooking(s, id)!;
+      if (!canTransition(booking, step.event, step.at)) break;
+      const next = transition(booking, step.event, step.at);
+      const items = eventNotifications(s, next, step.event).filter((n) => concerns(next, n.role));
+      s = notify(replaceBooking(s, next), step.at, ...items);
+      if (step.release) s = releaseIfAllowed(s, id, step.release, step.at);
+    }
+  }
+  for (const booking of s.bookings) {
+    for (const { at, ...reminder } of overdueReminders(booking, now)) {
+      if (!concerns(booking, reminder.role) || s.notifications.some((n) => n.title === reminder.title)) continue;
+      s = notify(s, at, reminder);
+    }
+  }
+  return s;
 }
 
 // ---------- boxes ----------
