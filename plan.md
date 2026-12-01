@@ -214,6 +214,7 @@ The work is split by layer so two people can build in parallel and merge often.
 |---|---|---|
 | Owns | Pages and UI: `src/app/**`, `src/components/**` | Data, state and logic: `src/lib/demo/**`, `src/app/api/**` |
 | Builds | Homepage, Find Storage, listing + booking flow, portal shell and tabs, Try Demo UI, demo control bar, admin UI | Types, seed data, pricing, calculator, matching, booking state machine, payouts, demo store, demo script, time controls, issues, AI route, Supabase/Stripe |
+| Owner | Thomas | Brandon |
 | GitHub label | `track: A frontend` | `track: B engine` |
 
 **How the two tracks meet:**
