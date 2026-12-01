@@ -115,7 +115,7 @@ describe("demoReducer: happy path", () => {
       paid: 34000 + 27630,
       pending: 0,
     });
-    expect(s.notifications.at(-1)).toMatchObject({ role: "homeowner", title: "Final payout released: $165.78" });
+    expect(s.notifications.at(-1)).toMatchObject({ role: "homeowner", title: "60% payout released: $165.78 for HB-102" });
   });
 
   it("advanceTo(final_payout) from requested ends where stepping through does", () => {
@@ -304,7 +304,8 @@ describe("demoReducer: listings, messages, notifications", () => {
 
   it("sends messages as the current role and marks notifications read", () => {
     const s = run([{ type: "setRole", role: "homeowner" }, { type: "sendMessage", threadId: "support-homeowner", body: "Hi!" }]);
-    expect(s.messages.at(-1)).toMatchObject({ threadId: "support-homeowner", from: "homeowner", body: "Hi!", at: s.now });
+    // at(-1) is support's auto-reply (#28)
+    expect(s.messages.at(-2)).toMatchObject({ threadId: "support-homeowner", from: "homeowner", body: "Hi!", at: s.now });
     const read = run([{ type: "markNotificationsRead", role: "student" }], s);
     expect(createSelectors(read).unreadNotifications("student")).toEqual([]);
     expect(createSelectors(read).unreadNotifications("homeowner")).toHaveLength(1);

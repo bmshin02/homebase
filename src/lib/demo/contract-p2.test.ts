@@ -62,7 +62,7 @@ describe("declines and cancellations", () => {
 describe("messages", () => {
   it("records the sender's person id", () => {
     const s = run({ type: "setRole", role: "homeowner" }, { type: "sendMessage", threadId: "HB-101", body: "See you Monday" });
-    expect(s.messages.at(-1)).toMatchObject({ from: "homeowner", senderId: "host-demo" });
+    expect(s.messages.at(-2)).toMatchObject({ from: "homeowner", senderId: "host-demo" }); // at(-1) is Jordan's auto-reply (#28)
   });
 
   it("seed thread messages name Jordan and Maria", () => {
