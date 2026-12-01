@@ -160,6 +160,10 @@ const STUDENT_STEPS: DemoStep[] = defineSteps("student", "student", [
     description: "See nearby spaces that fit your things, with the full price and moving options shown up front.",
     href: "/student/find-storage",
     isDone: hasBooking,
+    // Requests the top match, so the tour can't get stuck before the search screen exists.
+    autoplay: (actions, state) => {
+      ensureRequested(actions, state);
+    },
   },
   {
     title: "Book, sign and pay",
@@ -208,6 +212,10 @@ const HOST_STEPS: DemoStep[] = defineSteps("homeowner", "host", [
     description: "Set how much space you have and a sample rate to see what you could earn this summer.",
     href: "/host",
     isDone: hasBooking,
+    // The earnings calculator is read-only; "Do it for me" skips ahead to a student's request.
+    autoplay: (actions, state) => {
+      ensureRequested(actions, state);
+    },
   },
   {
     title: "Review a booking request",

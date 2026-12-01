@@ -178,9 +178,8 @@ describe("stepsFor", () => {
     expect(new Set(ids).size).toBe(12);
   });
 
-  it("leaves Student 02 and Host 01 for the visitor to do by hand", () => {
-    expect(step("student-02").autoplay).toBeUndefined();
-    expect(step("host-01").autoplay).toBeUndefined();
+  it("gives every step a Do it for me, so the guided tour never gets stuck", () => {
+    for (const s of [...stepsFor("student"), ...stepsFor("homeowner")]) expect(s.autoplay, s.id).toBeTypeOf("function");
   });
 });
 
@@ -254,6 +253,8 @@ describe("autoplay", () => {
       ["student-04", [...FULL_BOOKING, ["advanceTo", "move_in"]]],
       ["student-05", [...FULL_BOOKING, ["advanceTo", "midpoint"]]],
       ["student-06", [...FULL_BOOKING, ["advanceTo", "final_payout"]]],
+      ["student-02", [["requestBooking", "oakwood-garage"]]],
+      ["host-01", [["requestBooking", "oakwood-garage"]]],
       ["host-02", [["requestBooking", "oakwood-garage"]]],
       ["host-03", FULL_BOOKING],
       ["host-04", [...FULL_BOOKING, ["advanceTo", "move_in"]]],
