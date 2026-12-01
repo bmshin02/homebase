@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Birch Double Garage (illustration)">
+<rect width="800" height="600" fill="#E3EEF7"/>
+<rect x="24" y="24" width="752" height="552" rx="28" fill="none" stroke="#0064A4" stroke-opacity=".18" stroke-width="3"/>
+<g fill="none" stroke="#0064A4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M250 230 L400 130 L550 230 V390 H250 Z"/><rect x="310" y="270" width="180" height="120"/><path d="M310 300 H490 M310 330 H490 M310 360 H490"/></g>
+<text x="400" y="475" text-anchor="middle" font-family="Fredoka, Nunito, system-ui, sans-serif" font-size="44" font-weight="600" fill="#14324A">Birch Double Garage</text>
+<text x="400" y="520" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="24" fill="#5E6B76">Woodbridge · sample illustration</text>
+</svg>
