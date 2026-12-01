@@ -8,13 +8,19 @@
  * id, a transition the booking doesn't allow) return the state unchanged.
  */
 import { createSeedState } from "./seed";
-import { DISPUTE_WINDOW_HOURS, HOST_RESPONSE_HOURS } from "./config";
 import { createBooking, canTransition, nextBookingId, transition } from "./engine/booking";
 import { estimateSpace } from "./engine/calculator";
 import { addHours, isBefore, startOfDay } from "./engine/dates";
-import { formatCents } from "./engine/money";
+import {
+  eventNotifications as bookingEventNotifications,
+  payoutNotifications,
+  requestNotifications,
+  type NotificationInput,
+  type NotificationNames,
+} from "./engine/notifications";
 import { canReleasePayout, createPayouts, releasePayout } from "./engine/payouts";
 import { priceBooking } from "./engine/pricing";
+import { bookingThreadReply, supportReply, supportThreadId } from "./engine/support";
 import type {
   Booking,
   BookingEvent,
@@ -28,6 +34,7 @@ import type {
   ISODateTime,
   Listing,
   ListingDraft,
+  Message,
   PayoutMilestone,
   Role,
   ScanStage,
@@ -139,14 +146,10 @@ function clockTo(state: DemoState, at: ISODateTime): DemoState {
   return isBefore(state.now, at) ? { ...state, now: at } : state;
 }
 
-interface NotificationInput {
-  role: Role;
-  title: string;
-  body: string;
-  href?: string;
-}
-
-/** Appends notifications at `at` with deterministic ids ("notif-<n>"). */
+/**
+ * Appends notifications at `at` with deterministic ids ("notif-<n>", n = position in
+ * the list). The copy comes from `engine/notifications.ts`.
+ */
 function notify(state: DemoState, at: ISODateTime, ...items: NotificationInput[]): DemoState {
   if (items.length === 0) return state;
   const start = state.notifications.length;
@@ -181,16 +184,6 @@ function shortDate(at: ISODateTime): string {
   return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function itemCount(needs: StorageNeeds): number {
-  const boxes = Object.values(needs.boxes).reduce((sum, n) => sum + Math.max(0, n ?? 0), 0);
-  const items = Object.values(needs.largeItems).reduce((sum, n) => sum + Math.max(0, n ?? 0), 0);
-  return boxes + items;
-}
-
-function plural(n: number, word: string, many = `${word}s`): string {
-  return `${n} ${n === 1 ? word : many}`;
-}
-
 // ---------- bookings ----------
 
 function requestBooking(state: DemoState, listingId: string): DemoState {
@@ -209,12 +202,7 @@ function requestBooking(state: DemoState, listingId: string): DemoState {
     now: state.now,
   });
   const next: DemoState = { ...state, bookings: [...state.bookings, booking], activeBookingId: id };
-  return notify(next, state.now, {
-    role: "homeowner",
-    title: `New request: ${plural(itemCount(booking.needs), "box", "boxes")}, ${plural(estimate.days, "day")}`,
-    body: `${state.student.firstName} wants to store at ${listing.title} (${id}). Respond within ${HOST_RESPONSE_HOURS} hours.`,
-    href: "/homeowner/bookings",
-  });
+  return notify(next, state.now, ...requestNotifications(booking, namesFor(next, booking)));
 }
 
 /**
@@ -234,97 +222,25 @@ function cancelBooking(state: DemoState, bookingId: string, reason: string): Dem
   return applyEvent(state, bookingId, { type: "cancel", reason, by: state.role }, state.now);
 }
 
+/** The other party's notifications for a booking event (copy in `engine/notifications.ts`). */
 function eventNotifications(state: DemoState, booking: Booking, event: BookingEvent): NotificationInput[] {
-  const { id } = booking;
-  const place = listingTitle(state, booking.listingId);
-  const host = state.homeowner.firstName;
-  const student = state.student.firstName;
-  switch (event.type) {
-    case "accept":
-      return [
-        {
-          role: "student",
-          title: `${host} accepted your request`,
-          body: `${place} is yours for ${id}. Sign your storage contract to continue.`,
-          href: "/student/bookings",
-        },
-      ];
-    case "decline":
-      return [
-        {
-          role: "student",
-          title: "Request declined",
-          body: `${place} can't take ${id}. Try another match nearby.`,
-          href: "/student/bookings",
-        },
-      ];
-    case "sign":
-      return [
-        {
-          role: "homeowner",
-          title: `Contract signed: ${id}`,
-          body: `${event.signerName} signed the storage contract. Payment is next.`,
-          href: "/homeowner/bookings",
-        },
-      ];
-    case "pay":
-      return [
-        {
-          role: "homeowner",
-          title: `Booking confirmed: ${id}`,
-          body: `${student} paid ${formatCents(booking.price.total)}. HomeBase holds your ${formatCents(booking.price.hostPayout)} payout until the check-in and retrieval.`,
-          href: "/homeowner/inventory",
-        },
-      ];
-    case "move_in":
-      return [
-        {
-          role: "student",
-          title: "Your boxes are stored",
-          body: `${plural(booking.boxes.length, "item")} checked in at ${place}.`,
-          href: "/student/boxes",
-        },
-        {
-          role: "homeowner",
-          title: `Move-in complete: ${id}`,
-          body: `${plural(booking.boxes.length, "item")} scanned in. Midpoint check-in due ${shortDate(booking.checkInDueAt)}.`,
-          href: "/homeowner/inventory",
-        },
-      ];
-    case "check_in":
-      return [
-        {
-          role: "student",
-          title: "Midpoint report ready",
-          body: `${host} checked on your things at ${place}. Everything is accounted for.`,
-          href: "/student/boxes",
-        },
-      ];
-    case "schedule_retrieval":
-      return [
-        {
-          role: "homeowner",
-          title: `Retrieval scheduled: ${id}`,
-          body: `${student} will pick up on ${shortDate(event.at)}.`,
-          href: "/homeowner/inventory",
-        },
-      ];
-    case "retrieve":
-      return [
-        {
-          role: "student",
-          title: "Your boxes are back",
-          body: `Report any issue within ${DISPUTE_WINDOW_HOURS} hours, before the dispute window closes.`,
-          href: "/student/boxes",
-        },
-      ];
-    case "close_dispute_window":
-    case "cancel":
-      return [];
-  }
+  return bookingEventNotifications(booking, event, namesFor(state, booking));
 }
 
-/** Releases a payout if the payout rules allow it, and tells the host. */
+/** First names and place for a booking's notifications and messages. */
+function namesFor(state: DemoState, booking: Booking): NotificationNames {
+  return {
+    student: personName(state, booking.studentId),
+    host: personName(state, booking.hostId),
+    place: listingTitle(state, booking.listingId),
+  };
+}
+
+function personName(state: DemoState, personId: string): string {
+  return [state.student, state.homeowner, ...state.people].find((p) => p.id === personId)?.firstName ?? "Guest";
+}
+
+/** Releases a payout if the payout rules allow it, and tells both parties. */
 function releaseIfAllowed(
   state: DemoState,
   bookingId: string,
@@ -335,12 +251,7 @@ function releaseIfAllowed(
   if (!booking || !canReleasePayout(booking, milestone, state.incidents)) return state;
   const next = releasePayout(booking, milestone, now, state.incidents);
   const payout = next.payouts.find((p) => p.milestone === milestone)!;
-  return notify(replaceBooking(state, next), now, {
-    role: "homeowner",
-    title: `${milestone === "midpoint" ? "Midpoint" : "Final"} payout released: ${formatCents(payout.amount)}`,
-    body: `${payout.pct}% of your ${booking.id} payout is on its way.`,
-    href: "/homeowner/earnings",
-  });
+  return notify(replaceBooking(state, next), now, ...payoutNotifications(next, payout, namesFor(state, next)));
 }
 
 // ---------- boxes ----------
@@ -615,23 +526,49 @@ function setListingActive(state: DemoState, listingId: string, active: boolean):
 
 // ---------- messages and notifications ----------
 
+/**
+ * Sends a message as the current role, then adds at most one canned reply:
+ * - in the role's own support thread, support answers every message (keyword-matched copy);
+ * - in a booking thread the role is part of, the other party answers once per thread.
+ * Replies use the same `at` as the message: `messages(threadId)` sorts stably, so a reply
+ * always follows the message it answers, even if the clock hasn't moved. Ids: "msg-<n>"
+ * for the message, "msg-<n+1>-auto" for the reply (the suffix tracks "once per thread").
+ */
 function sendMessage(state: DemoState, threadId: string, body: string): DemoState {
   const text = body.trim();
   if (!text) return state;
+  const message: Message = {
+    id: `msg-${state.messages.length + 1}`,
+    threadId,
+    from: state.role,
+    senderId: state.role === "student" ? state.student.id : state.homeowner.id,
+    body: text,
+    at: state.now,
+  };
+  const messages = [...state.messages, message];
+  const reply = autoReply(state, threadId, text, messages);
   return {
     ...state,
-    messages: [
-      ...state.messages,
-      {
-        id: `msg-${state.messages.length + 1}`,
-        threadId,
-        from: state.role,
-        senderId: state.role === "student" ? state.student.id : state.homeowner.id,
-        body: text,
-        at: state.now,
-      },
-    ],
+    messages: reply ? [...messages, { id: `msg-${messages.length + 1}-auto`, ...reply }] : messages,
   };
+}
+
+/** The canned reply to a message the current role just sent, or null. */
+function autoReply(state: DemoState, threadId: string, text: string, messages: Message[]): Omit<Message, "id"> | null {
+  const role = state.role;
+  const at = state.now;
+  if (threadId === supportThreadId(role)) {
+    return { threadId, from: "support", body: supportReply(role, text), at };
+  }
+  const booking = findBooking(state, threadId);
+  if (!booking) return null;
+  const isParty = role === "student" ? booking.studentId === state.student.id : booking.hostId === state.homeowner.id;
+  if (!isParty) return null;
+  const other: Role = role === "student" ? "homeowner" : "student";
+  if (messages.some((m) => m.threadId === threadId && m.from === other && m.id.endsWith("-auto"))) return null;
+  const senderId = other === "student" ? booking.studentId : booking.hostId;
+  const toName = personName(state, role === "student" ? booking.studentId : booking.hostId);
+  return { threadId, from: other, senderId, body: bookingThreadReply(other, toName), at };
 }
 
 function markNotificationsRead(state: DemoState, role: Role): DemoState {

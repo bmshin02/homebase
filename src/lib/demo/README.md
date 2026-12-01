@@ -66,7 +66,9 @@ Runs each milestone up to the one you pick, in order. Each moves the clock forwa
 | `retrieval` | scheduled retrieval, or end date 17:00 UTC | schedule retrieval if needed, retrieve |
 | `final_payout` | dispute window end | close the window, release 60% unless an issue is open |
 
-Key steps notify the other role (new request, accepted, signed, paid, moved in, midpoint report, payouts, issues).
+Every booking step notifies the other role (request, accept, decline, sign, pay, move-in, check-in, retrieval, dispute window closed, cancel), and each payout release notifies both ("40% payout released: $110.52 for HB-102"). Each notification links to a portal tab. Copy lives in `engine/notifications.ts`.
+
+`sendMessage` adds one canned reply at the same `at`: support answers every message in the role's own support thread (picked by keyword: refund/cancel, box/missing, payout/payment, access/drop-off, otherwise a general reply), and in a booking thread the other party answers once per thread. Replies have ids ending in `-auto`. Copy lives in `engine/support.ts`.
 
 ### Selectors
 
@@ -100,6 +102,7 @@ Display helpers: `formatCents`, `sizeCategoryLabel`.
 | `engine/payouts.ts` | #11 | 40/60 held payouts and host earnings |
 | `reducer.ts`, `selectors.ts`, `store.tsx` | #12 | Compose the engine into the shared store; saved to `localStorage` |
 | `demoScript.ts` | #13 | Guided Student/Host 01–06 steps |
+| `engine/notifications.ts`, `engine/support.ts` | #28 | Notification copy per booking event and payout; canned support and booking-thread replies |
 
 Engine functions are pure (no `Date.now()`, no mutation) and tested with Vitest next to the file (`*.test.ts`). Run `npm test`.
 
