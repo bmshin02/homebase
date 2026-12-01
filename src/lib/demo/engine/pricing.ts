@@ -1,8 +1,10 @@
 /**
  * Pricing (issue #7). Pure functions; money in integer cents.
  */
+import { COMMISSION_RATE, DAYS_PER_MONTH } from "../config";
 import type { Cents, Listing, MovingOption, PriceBreakdown, StorageNeeds } from "../types";
-import { notImplemented } from "./notImplemented";
+import { daysBetween } from "./dates";
+import { roundCents } from "./money";
 
 /**
  * Prices a booking of `listing` for `needs`.
@@ -19,10 +21,21 @@ export function priceBooking(
   needs: StorageNeeds,
   movingOptions: MovingOption[],
 ): PriceBreakdown {
-  void listing;
-  void needs;
-  void movingOptions;
-  return notImplemented("#7");
+  const days = daysBetween(needs.startDate, needs.endDate);
+  const months = days > 0 ? Math.round((days / DAYS_PER_MONTH) * 100) / 100 : 0;
+
+  const option = movingOptions.find((o) => o.method === needs.movingMethod);
+  if (!option) {
+    throw new Error(`No moving option for method "${needs.movingMethod}"`);
+  }
+
+  const storage = roundCents(listing.pricePerMonth * months);
+  const moving = roundCents(2 * option.priceOneWay);
+  const commission = roundCents(COMMISSION_RATE * storage);
+  const total = storage + moving + commission;
+  const hostPayout = needs.movingMethod === "host_pickup" ? storage + moving : storage;
+
+  return { months, storage, moving, commission, total, hostPayout };
 }
 
 /**
@@ -35,6 +48,7 @@ export function estimateHostEarnings(input: {
   months: number;
   occupancyPct?: number; // default 100
 }): Cents {
-  void input;
-  return notImplemented("#7");
+  const { capacityBoxes, ratePerBoxPerMonth, months, occupancyPct = 100 } = input;
+  const gross = roundCents((capacityBoxes * ratePerBoxPerMonth * months * occupancyPct) / 100);
+  return Math.max(0, gross);
 }
