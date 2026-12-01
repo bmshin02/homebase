@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Box on a shelf (sample photo)">
+<rect width="800" height="600" fill="#FDF8F0"/>
+<rect x="24" y="24" width="752" height="552" rx="28" fill="#E3EEF7" fill-opacity=".5" stroke="#0064A4" stroke-opacity=".18" stroke-width="3"/>
+<g fill="none" stroke="#0064A4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M160 120 V480 M640 120 V480"/>
+<path d="M160 300 H640 M160 470 H640"/>
+<rect x="280" y="170" width="220" height="130" fill="#FFF4BF"/>
+<path d="M280 210 H500 M390 170 V210"/>
+<rect x="420" y="240" width="60" height="40" fill="#FDF8F0" stroke-width="4"/>
+<rect x="220" y="370" width="140" height="100" fill="#FDF8F0" stroke-opacity=".5"/>
+<rect x="420" y="390" width="160" height="80" fill="#FDF8F0" stroke-opacity=".5"/>
+</g>
+<text x="400" y="545" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="24" fill="#5E6B76">On the shelf at drop-off · sample photo</text>
+</svg>

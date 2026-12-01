@@ -13,6 +13,7 @@ import {
   PACKING_BUFFER,
   PAYOUT_SPLIT,
 } from "./config";
+import { barcodeFor, sampleEvidence } from "./engine/boxes";
 import { addHours, daysBetween, midpointOf } from "./engine/dates";
 import type {
   Booking,
@@ -29,7 +30,7 @@ import type {
   StorageNeeds,
 } from "./types";
 
-export const DEMO_STATE_VERSION = 1;
+export const DEMO_STATE_VERSION = 2; // 2: P2 engine (barcodes, evidence, refunds, sender ids)
 
 /** A fresh copy of the original sample state. `reset()` restores exactly this. */
 export function createSeedState(): DemoState {
@@ -443,18 +444,23 @@ function createHB101(): Booking {
   const days = daysBetween(startDate, endDate);
   const itemsCuFt = boxCount * 3; // medium box ≈ 3 cu ft
 
-  const boxes: Box[] = Array.from({ length: boxCount }, (_, i) => ({
-    id: `${id}-${String(i + 1).padStart(2, "0")}`,
-    bookingId: id,
-    size: "medium",
-    status: "stored",
-    photos: [],
-    history: [
-      { at: paidAt, status: "packed" },
-      { at: movedInAt, status: "stored", stage: "move_in" },
-      { at: checkedInAt, status: "stored", stage: "midpoint", note: "Seen at midpoint check-in" },
-    ],
-  }));
+  // Photos taken at drop-off and at the midpoint check-in (same cycle as engine/boxes.ts).
+  const boxes: Box[] = Array.from({ length: boxCount }, (_, i) => {
+    const boxId = `${id}-${String(i + 1).padStart(2, "0")}`;
+    return {
+      id: boxId,
+      bookingId: id,
+      size: "medium",
+      barcode: barcodeFor(boxId),
+      status: "stored",
+      photos: [sampleEvidence("move_in", i)!, sampleEvidence("midpoint", i)!],
+      history: [
+        { at: paidAt, status: "packed" },
+        { at: movedInAt, status: "stored", stage: "move_in" },
+        { at: checkedInAt, status: "stored", stage: "midpoint", note: "Seen at midpoint check-in" },
+      ],
+    };
+  });
 
   return {
     id,
@@ -529,6 +535,7 @@ const MESSAGES: Message[] = [
     id: "msg-hb101-1",
     threadId: "HB-101",
     from: "student",
+    senderId: "student-jordan",
     body: "Hi Maria! I'm storing 13 medium boxes from February to June. Is a Monday morning drop-off okay?",
     at: "2027-01-10T20:05:00.000Z",
   },
@@ -536,6 +543,7 @@ const MESSAGES: Message[] = [
     id: "msg-hb101-2",
     threadId: "HB-101",
     from: "homeowner",
+    senderId: "host-demo",
     body: "Hi Jordan, Monday morning works. Message me when you're ten minutes out and I'll open the garage.",
     at: "2027-01-11T03:35:00.000Z",
   },
@@ -543,6 +551,7 @@ const MESSAGES: Message[] = [
     id: "msg-hb101-3",
     threadId: "HB-101",
     from: "homeowner",
+    senderId: "host-demo",
     body: "Midpoint check-in is done. All 13 boxes are dry and stacked on the shelves.",
     at: "2027-04-07T17:35:00.000Z",
   },
@@ -550,6 +559,7 @@ const MESSAGES: Message[] = [
     id: "msg-hb101-4",
     threadId: "HB-101",
     from: "student",
+    senderId: "student-jordan",
     body: "Thank you! I'll pick everything up on June 10 around 11.",
     at: "2027-05-12T16:05:00.000Z",
   },

@@ -90,6 +90,15 @@ export interface Listing {
 
 export type BoxSize = "small" | "medium" | "large";
 
+/** A box the student measured themselves (blueprint Student 01: "number and dimensions of boxes"). */
+export interface CustomBox {
+  label?: string; // "Guitar case"
+  lengthIn: number;
+  widthIn: number;
+  heightIn: number;
+  count: number;
+}
+
 export type LargeItemKind =
   | "suitcase"
   | "mini_fridge"
@@ -113,6 +122,7 @@ export interface MovingOption {
 export interface StorageNeeds {
   boxes: Record<BoxSize, number>;
   largeItems: Partial<Record<LargeItemKind, number>>;
+  customBoxes?: CustomBox[];
   startDate: ISODate;
   endDate: ISODate;
   movingMethod: MovingMethod;
@@ -177,7 +187,7 @@ export type BookingEvent =
   | { type: "schedule_retrieval"; at: ISODateTime }
   | { type: "retrieve" }
   | { type: "close_dispute_window" }
-  | { type: "cancel"; reason: string };
+  | { type: "cancel"; reason: string; by?: Role | "system" }; // by defaults to "system"
 
 export type TimelineEventType =
   | BookingEvent["type"]
@@ -202,7 +212,9 @@ export type ScanStage = "move_in" | "midpoint" | "return";
 export interface Box {
   id: string; // barcode label, e.g. "HB-102-03"
   bookingId: string;
-  size: BoxSize | LargeItemKind;
+  size: BoxSize | LargeItemKind | "custom";
+  label?: string; // custom box label
+  barcode?: string; // scannable payload printed on the label (#27)
   status: BoxStatus;
   photos: string[];
   history: { at: ISODateTime; status: BoxStatus; stage?: ScanStage; note?: string }[];
@@ -214,8 +226,15 @@ export interface Payout {
   milestone: PayoutMilestone;
   pct: number; // 40 or 60
   amount: Cents;
-  status: "held" | "released";
+  status: "held" | "released" | "cancelled"; // cancelled: never paid because the booking was cancelled
   releasedAt?: ISODateTime;
+}
+
+/** Money returned to the student when a booking is cancelled (#26 sets the policy). */
+export interface Refund {
+  amount: Cents; // back to the student
+  at: ISODateTime;
+  reason: string;
 }
 
 export interface Booking {
@@ -232,6 +251,7 @@ export interface Booking {
   requestedAt: ISODateTime;
   respondBy: ISODateTime; // host response deadline
   acceptedAt?: ISODateTime;
+  declinedAt?: ISODateTime;
   signedBy?: string;
   signedAt?: ISODateTime;
   paidAt?: ISODateTime;
@@ -245,6 +265,8 @@ export interface Booking {
   completedAt?: ISODateTime;
   cancelledAt?: ISODateTime;
   cancelReason?: string;
+  cancelledBy?: Role | "system";
+  refund?: Refund;
   boxes: Box[];
   payouts: Payout[]; // empty until paid; then [midpoint 40%, final 60%]
   timeline: TimelineEvent[];
@@ -270,6 +292,7 @@ export interface Message {
   id: string;
   threadId: string; // booking id, or "support-student" / "support-homeowner"
   from: Role | "support";
+  senderId?: string; // Person id; absent for support
   body: string;
   at: ISODateTime;
 }
@@ -356,8 +379,11 @@ export interface DemoActions {
   completeRetrieval(bookingId: string): void;
   /** Moves the clock and performs any missing steps on the active booking. */
   advanceTo(milestone: DemoMilestone): void;
-  simulateIssue(type: IncidentType): void;
+  /** Opens an incident on `bookingId` (default: the active booking). */
+  simulateIssue(type: IncidentType, bookingId?: string): void;
   resolveIssue(incidentId: string, resolution: string): void;
+  /** Cancels a booking as the current role; #26 applies the refund policy. */
+  cancelBooking(bookingId: string, reason: string): void;
   upsertListing(draft: ListingDraft): string;
   setListingActive(listingId: string, active: boolean): void;
   sendMessage(threadId: string, body: string): void;
@@ -405,6 +431,34 @@ export interface HomeownerOverview {
   tasks: ActionItem[];
 }
 
+/** A point on the demo timeline, for the control bar and countdowns. */
+export interface MilestoneInfo {
+  milestone: DemoMilestone;
+  label: string; // "Midpoint check-in"
+  at: ISODateTime | null; // when it happens for the active booking (null before a booking exists)
+  reached: boolean;
+}
+
+export interface Thread {
+  id: string; // Message.threadId
+  title: string; // "Jordan · HB-101", "HomeBase Support"
+  bookingId: string | null;
+  lastMessage: Message | null;
+}
+
+/** POST /api/estimate (#29). */
+export interface EstimateRequest {
+  text: string; // "2 suitcases, mini fridge, 6 boxes, bike"
+}
+
+export interface EstimateResponse {
+  source: "ai" | "fallback";
+  items: { name: string; quantity: number; cuFt: number }[];
+  /** Ready to pass to actions.setNeeds(). */
+  needs: Pick<StorageNeeds, "boxes" | "largeItems" | "customBoxes">;
+  notes?: string;
+}
+
 export interface DemoStep {
   id: string; // "student-01"
   role: Role;
@@ -426,6 +480,11 @@ export interface DemoSelectors {
   homeownerOverview(): HomeownerOverview;
   upcomingDeadlines(role?: Role): Deadline[];
   unreadNotifications(role: Role): Notification[];
+  /** The active booking's demo timeline, in order. */
+  milestones(): MilestoneInfo[];
+  offers(placement: SponsoredOffer["placement"]): SponsoredOffer[];
+  threads(role: Role): Thread[];
+  messages(threadId: string): Message[];
   steps(role: Role): DemoStep[];
   currentStep(role: Role): DemoStep | null;
 }

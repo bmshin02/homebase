@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Booking, BookingStatus, Incident, PayoutMilestone, PriceBreakdown } from "../types";
-import { canReleasePayout, createPayouts, hostEarnings, releasePayout } from "./payouts";
+import {
+  canReleasePayout,
+  cancellationStage,
+  createPayouts,
+  hostEarnings,
+  releasePayout,
+  settleCancellation,
+} from "./payouts";
 
 const NOW = "2027-07-20T17:00:00.000Z";
 
@@ -150,9 +157,26 @@ describe("canReleasePayout", () => {
     expect(canReleasePayout(booking, "final", [incident({ bookingId: "HB-999" })])).toBe(true);
   });
 
-  it("does not let an open incident block the midpoint payout", () => {
+  it("does not let an open missing-box incident block the midpoint payout", () => {
     const booking = makeBooking({ status: "midpoint_checked" });
     expect(canReleasePayout(booking, "midpoint", [incident()])).toBe(true);
+  });
+
+  it("holds the midpoint payout while an overdue check-in is open on this booking", () => {
+    const booking = makeBooking({ status: "midpoint_checked" });
+    const overdue = incident({ type: "overdue_checkin" });
+    expect(canReleasePayout(booking, "midpoint", [overdue])).toBe(false);
+    expect(canReleasePayout(booking, "midpoint", [{ ...overdue, status: "resolved" }])).toBe(true);
+    expect(canReleasePayout(booking, "midpoint", [{ ...overdue, bookingId: "HB-999" }])).toBe(true);
+  });
+
+  it("never releases a cancelled payout", () => {
+    const booking = makeBooking({
+      status: "completed",
+      payouts: createPayouts(price(34000)).map((p) => ({ ...p, status: "cancelled" as const })),
+    });
+    expect(canReleasePayout(booking, "midpoint", [])).toBe(false);
+    expect(canReleasePayout(booking, "final", [])).toBe(false);
   });
 });
 
@@ -248,5 +272,140 @@ describe("hostEarnings", () => {
 
   it("counts a paid booking with both payouts held as pending", () => {
     expect(hostEarnings([makeBooking({ status: "paid" })])).toEqual({ total: 34000, paid: 0, pending: 34000 });
+  });
+
+  it("counts what the host kept from a cancelled booking, and never its cancelled payouts", () => {
+    const moved = makeBooking({ status: "moved_in" });
+    const kept = { ...moved, status: "cancelled" as const, payouts: settleCancellation(moved, "2027-07-01T17:00:00.000Z").payouts };
+    const refundedInFull = makeBooking({
+      id: "HB-103",
+      status: "cancelled",
+      payouts: settleCancellation(makeBooking({ status: "paid" }), NOW).payouts,
+    });
+    expect(hostEarnings([kept])).toEqual({ total: 8918, paid: 8918, pending: 0 });
+    expect(hostEarnings([refundedInFull])).toEqual({ total: 0, paid: 0, pending: 0 });
+  });
+});
+
+describe("settleCancellation", () => {
+  // Fixture: $340 storage, $40.80 commission, $380.80 total, Jun 15 – Aug 15 (61 days), self drop-off.
+  const JUL_1 = "2027-07-01T17:00:00.000Z"; // 16 days used, 45 left
+  const AUG_1 = "2027-08-01T17:00:00.000Z"; // 47 days used, 14 left
+
+  function sums(booking: Booking, now: string) {
+    const s = settleCancellation(booking, now);
+    expect(s.refund + s.hostKeeps + s.platformKeeps).toBe(booking.price.total);
+    return s;
+  }
+
+  it("maps statuses to refund stages", () => {
+    const stages = ALL_STATUSES.map((status) => cancellationStage(makeBooking({ status })));
+    expect(stages).toEqual([
+      "before_payment",
+      "before_payment",
+      null,
+      "before_payment",
+      "before_move_in",
+      "in_storage",
+      "after_check_in",
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("throws for bookings that can't be cancelled", () => {
+    for (const status of ["declined", "retrieved", "completed", "cancelled"] as const) {
+      expect(() => settleCancellation(makeBooking({ status }), NOW)).toThrow();
+    }
+  });
+
+  it("before payment: nothing moves", () => {
+    const s = settleCancellation(makeBooking({ status: "signed", payouts: [] }), NOW);
+    expect(s).toMatchObject({ stage: "before_payment", refund: 0, hostKeeps: 0, platformKeeps: 0, payouts: [] });
+  });
+
+  it("paid, before move-in: full refund including commission, both payouts cancelled", () => {
+    const s = sums(makeBooking({ status: "paid" }), NOW);
+    expect(s).toMatchObject({ stage: "before_move_in", refund: 38080, hostKeeps: 0, platformKeeps: 0 });
+    expect(s.payouts.map((p) => p.status)).toEqual(["cancelled", "cancelled"]);
+    expect(s.summary).toMatch(/Full refund of \$380\.80/);
+  });
+
+  it("in storage: host paid for days used, student gets unused storage and its commission", () => {
+    const s = sums(makeBooking({ status: "moved_in" }), JUL_1);
+    // unused storage 34000 × 45/61 = 25082, unused commission 4080 × 45/61 = 3010
+    expect(s).toMatchObject({ stage: "in_storage", usedDays: 16, totalDays: 61, hostKeeps: 8918, platformKeeps: 1070, refund: 28092 });
+    expect(s.payouts).toEqual([
+      { milestone: "midpoint", pct: 40, amount: 8918, status: "released", releasedAt: JUL_1 },
+      { milestone: "final", pct: 60, amount: 20400, status: "cancelled" },
+    ]);
+  });
+
+  it("in storage: the host's share is capped at the 40% midpoint payout until the check-in", () => {
+    const s = sums(makeBooking({ status: "moved_in" }), AUG_1);
+    expect(s).toMatchObject({ usedDays: 47, hostKeeps: 13600, platformKeeps: 3144, refund: 21336 });
+    expect(s.payouts.map((p) => p.status)).toEqual(["released", "cancelled"]);
+  });
+
+  it("in storage on move-in day: nothing used, both payouts cancelled", () => {
+    const s = sums(makeBooking({ status: "moved_in" }), "2027-06-15T17:00:00.000Z");
+    expect(s).toMatchObject({ usedDays: 0, hostKeeps: 0, refund: 38080 });
+    expect(s.payouts.map((p) => p.status)).toEqual(["cancelled", "cancelled"]);
+  });
+
+  it("after the check-in: the released 40% stays with the host, the 60% is cancelled", () => {
+    const booking = releasePayout(makeBooking({ status: "midpoint_checked" }), "midpoint", "2027-07-16T17:00:00.000Z", []);
+    const s = sums(booking, "2027-07-20T17:00:00.000Z");
+    expect(s).toMatchObject({ stage: "after_check_in", usedDays: 35, hostKeeps: 13600, platformKeeps: 2341, refund: 22139 });
+    expect(s.payouts[0]).toEqual(booking.payouts[0]);
+    expect(s.payouts[1].status).toBe("cancelled");
+  });
+
+  it("after the check-in: a 40% still held (overdue check-in open) is released at cancellation", () => {
+    const s = sums(makeBooking({ status: "midpoint_checked" }), "2027-07-20T17:00:00.000Z");
+    expect(s.payouts[0]).toMatchObject({ status: "released", releasedAt: "2027-07-20T17:00:00.000Z", amount: 13600 });
+  });
+
+  it("refunds the return trip; the host keeps the drop-off leg they drove", () => {
+    const p = { months: 2, storage: 34000, moving: 7000, commission: 4080, total: 45080, hostPayout: 41000 };
+    const booking = makeBooking({
+      status: "moved_in",
+      price: p,
+      payouts: createPayouts(p),
+      needs: { ...makeBooking().needs, movingMethod: "host_pickup" },
+    });
+    const s = sums(booking, JUL_1);
+    // host: 41000 − 25082 unused storage − 3500 return trip; student: 25082 + 3010 + 3500
+    expect(s).toMatchObject({ hostKeeps: 12418, platformKeeps: 1070, refund: 31592 });
+  });
+
+  it("refunds the return trip; a drop-off already made by partner movers is spent", () => {
+    const p = { months: 2, storage: 34000, moving: 12000, commission: 4080, total: 50080, hostPayout: 34000 };
+    const booking = makeBooking({
+      status: "moved_in",
+      price: p,
+      payouts: createPayouts(p),
+      needs: { ...makeBooking().needs, movingMethod: "partner_movers" },
+    });
+    expect(sums(booking, JUL_1)).toMatchObject({ hostKeeps: 8918, platformKeeps: 1070 + 6000, refund: 34092 });
+  });
+
+  it("always adds up to the total and never refunds a negative amount", () => {
+    for (let day = 0; day <= 70; day += 3) {
+      const at = new Date(Date.UTC(2027, 5, 15 + day, 17)).toISOString();
+      for (const status of ["moved_in", "midpoint_checked"] as const) {
+        const s = sums(makeBooking({ status }), at);
+        expect(s.refund).toBeGreaterThanOrEqual(0);
+        expect(s.hostKeeps).toBeLessThanOrEqual(13600);
+      }
+    }
+  });
+
+  it("does not mutate the booking", () => {
+    const booking = makeBooking({ status: "moved_in" });
+    const snapshot = structuredClone(booking);
+    settleCancellation(booking, JUL_1);
+    expect(booking).toEqual(snapshot);
   });
 });

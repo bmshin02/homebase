@@ -75,7 +75,7 @@ describe("selectors during a booking", () => {
 
     const host = selectors.homeownerOverview();
     expect(host.pendingRequests.map((b) => b.id)).toEqual(["HB-102"]);
-    expect(host.tasks[1]).toMatchObject({ title: "Respond to request: Booking HB-102", href: "/homeowner/requests" });
+    expect(host.tasks[1]).toMatchObject({ title: "Respond to request: Booking HB-102", href: "/homeowner/bookings" });
 
     const deadlines = selectors.upcomingDeadlines("homeowner");
     expect(deadlines.map((d) => d.label)).toEqual(["Respond to request", "Retrieval"]);

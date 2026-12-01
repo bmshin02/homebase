@@ -8,19 +8,37 @@
  * id, a transition the booking doesn't allow) return the state unchanged.
  */
 import { createSeedState } from "./seed";
-import { DISPUTE_WINDOW_HOURS, HOST_RESPONSE_HOURS } from "./config";
 import { createBooking, canTransition, nextBookingId, transition } from "./engine/booking";
+import { addEvidence as addBoxEvidence, sampleEvidence, scanBox as scanBookingBox } from "./engine/boxes";
 import { estimateSpace } from "./engine/calculator";
 import { addHours, isBefore, startOfDay } from "./engine/dates";
+import {
+  eventNotifications as bookingEventNotifications,
+  payoutNotifications,
+  requestNotifications,
+  type NotificationInput,
+  type NotificationNames,
+} from "./engine/notifications";
 import { formatCents } from "./engine/money";
-import { canReleasePayout, createPayouts, releasePayout } from "./engine/payouts";
+import { canReleasePayout, createPayouts, releasePayout, settleCancellation } from "./engine/payouts";
+import {
+  canSimulateIssue,
+  DEFAULT_RESOLUTION,
+  describeIncident,
+  HOST_CANCEL_REASON,
+  markBoxMissing,
+  missingBoxCandidate,
+  nextIncidentId,
+  resolveIncident,
+  restoreMissingBox,
+} from "./engine/incidents";
 import { priceBooking } from "./engine/pricing";
+import { bookingThreadReply, supportReply, supportThreadId } from "./engine/support";
+import { nextScheduledStep, overdueReminders } from "./engine/time";
 import type {
   Booking,
   BookingEvent,
   BookingStatus,
-  Box,
-  BoxStatus,
   DemoMilestone,
   DemoState,
   Incident,
@@ -28,6 +46,7 @@ import type {
   ISODateTime,
   Listing,
   ListingDraft,
+  Message,
   PayoutMilestone,
   Role,
   ScanStage,
@@ -48,7 +67,8 @@ export type DemoAction =
   | { type: "scheduleRetrieval"; bookingId: string; at: ISODateTime }
   | { type: "completeRetrieval"; bookingId: string }
   | { type: "advanceTo"; milestone: DemoMilestone }
-  | { type: "simulateIssue"; incidentType: IncidentType }
+  | { type: "simulateIssue"; incidentType: IncidentType; bookingId?: string }
+  | { type: "cancelBooking"; bookingId: string; reason: string }
   | { type: "resolveIssue"; incidentId: string; resolution: string }
   | { type: "upsertListing"; draft: ListingDraft }
   | { type: "setListingActive"; listingId: string; active: boolean }
@@ -75,7 +95,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case "scanBox":
       return scanBox(state, action.boxId, action.stage);
     case "addEvidence":
-      return updateBox(state, action.boxId, (box) => ({ ...box, photos: [...box.photos, action.photo] }));
+      return addEvidence(state, action.boxId, action.photo);
     case "submitCheckIn": {
       const next = applyEvent(state, action.bookingId, { type: "check_in" }, state.now);
       return next === state ? state : releaseIfAllowed(next, action.bookingId, "midpoint", state.now);
@@ -87,7 +107,9 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case "advanceTo":
       return advanceTo(state, action.milestone);
     case "simulateIssue":
-      return simulateIssue(state, action.incidentType);
+      return simulateIssue(state, action.incidentType, action.bookingId);
+    case "cancelBooking":
+      return cancelBooking(state, action.bookingId, action.reason);
     case "resolveIssue":
       return resolveIssue(state, action.incidentId, action.resolution);
     case "upsertListing":
@@ -131,19 +153,18 @@ function listingTitle(state: DemoState, listingId: string): string {
   return state.listings.find((l) => l.id === listingId)?.title ?? "your space";
 }
 
-/** Moves the simulated clock to `at` if it's later; never backward. */
+/**
+ * Moves the simulated clock to `at` if it's later; never backward. Background bookings
+ * follow the clock and missed deadlines get a reminder (progressBackground).
+ */
 function clockTo(state: DemoState, at: ISODateTime): DemoState {
-  return isBefore(state.now, at) ? { ...state, now: at } : state;
+  return isBefore(state.now, at) ? progressBackground({ ...state, now: at }, at) : state;
 }
 
-interface NotificationInput {
-  role: Role;
-  title: string;
-  body: string;
-  href?: string;
-}
-
-/** Appends notifications at `at` with deterministic ids ("notif-<n>"). */
+/**
+ * Appends notifications at `at` with deterministic ids ("notif-<n>", n = position in
+ * the list). The copy comes from `engine/notifications.ts`.
+ */
 function notify(state: DemoState, at: ISODateTime, ...items: NotificationInput[]): DemoState {
   if (items.length === 0) return state;
   const start = state.notifications.length;
@@ -178,16 +199,6 @@ function shortDate(at: ISODateTime): string {
   return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function itemCount(needs: StorageNeeds): number {
-  const boxes = Object.values(needs.boxes).reduce((sum, n) => sum + Math.max(0, n ?? 0), 0);
-  const items = Object.values(needs.largeItems).reduce((sum, n) => sum + Math.max(0, n ?? 0), 0);
-  return boxes + items;
-}
-
-function plural(n: number, word: string, many = `${word}s`): string {
-  return `${n} ${n === 1 ? word : many}`;
-}
-
 // ---------- bookings ----------
 
 function requestBooking(state: DemoState, listingId: string): DemoState {
@@ -206,12 +217,7 @@ function requestBooking(state: DemoState, listingId: string): DemoState {
     now: state.now,
   });
   const next: DemoState = { ...state, bookings: [...state.bookings, booking], activeBookingId: id };
-  return notify(next, state.now, {
-    role: "homeowner",
-    title: `New request: ${plural(itemCount(booking.needs), "box", "boxes")}, ${plural(estimate.days, "day")}`,
-    body: `${state.student.firstName} wants to store at ${listing.title} (${id}). Respond within ${HOST_RESPONSE_HOURS} hours.`,
-    href: "/homeowner/requests",
-  });
+  return notify(next, state.now, ...requestNotifications(booking, namesFor(next, booking)));
 }
 
 /**
@@ -226,97 +232,91 @@ function applyEvent(state: DemoState, bookingId: string, event: BookingEvent, no
   return notify(replaceBooking(state, next), now, ...eventNotifications(state, next, event));
 }
 
-function eventNotifications(state: DemoState, booking: Booking, event: BookingEvent): NotificationInput[] {
-  const { id } = booking;
-  const place = listingTitle(state, booking.listingId);
-  const host = state.homeowner.firstName;
-  const student = state.student.firstName;
-  switch (event.type) {
-    case "accept":
-      return [
-        {
-          role: "student",
-          title: `${host} accepted your request`,
-          body: `${place} is yours for ${id}. Sign your storage contract to continue.`,
-          href: "/student/bookings",
-        },
-      ];
-    case "decline":
-      return [
-        {
-          role: "student",
-          title: "Request declined",
-          body: `${place} can't take ${id}. Try another match nearby.`,
-          href: "/student/bookings",
-        },
-      ];
-    case "sign":
-      return [
-        {
-          role: "homeowner",
-          title: `Contract signed: ${id}`,
-          body: `${event.signerName} signed the storage contract. Payment is next.`,
-          href: "/homeowner/requests",
-        },
-      ];
-    case "pay":
-      return [
-        {
-          role: "homeowner",
-          title: `Booking confirmed: ${id}`,
-          body: `${student} paid ${formatCents(booking.price.total)}. HomeBase holds your ${formatCents(booking.price.hostPayout)} payout until the check-in and retrieval.`,
-          href: "/homeowner/inventory",
-        },
-      ];
-    case "move_in":
-      return [
-        {
-          role: "student",
-          title: "Your boxes are stored",
-          body: `${plural(booking.boxes.length, "item")} checked in at ${place}.`,
-          href: "/student/boxes",
-        },
-        {
-          role: "homeowner",
-          title: `Move-in complete: ${id}`,
-          body: `${plural(booking.boxes.length, "item")} scanned in. Midpoint check-in due ${shortDate(booking.checkInDueAt)}.`,
-          href: "/homeowner/inventory",
-        },
-      ];
-    case "check_in":
-      return [
-        {
-          role: "student",
-          title: "Midpoint report ready",
-          body: `${host} checked on your things at ${place}. Everything is accounted for.`,
-          href: "/student/boxes",
-        },
-      ];
-    case "schedule_retrieval":
-      return [
-        {
-          role: "homeowner",
-          title: `Retrieval scheduled: ${id}`,
-          body: `${student} will pick up on ${shortDate(event.at)}.`,
-          href: "/homeowner/inventory",
-        },
-      ];
-    case "retrieve":
-      return [
-        {
-          role: "student",
-          title: "Your boxes are back",
-          body: `Report any issue within ${DISPUTE_WINDOW_HOURS} hours, before the dispute window closes.`,
-          href: "/student/boxes",
-        },
-      ];
-    case "close_dispute_window":
-    case "cancel":
-      return [];
-  }
+/** Cancels as the current role, applying the refund policy (see cancelWithRefund). */
+function cancelBooking(state: DemoState, bookingId: string, reason: string): DemoState {
+  return cancelWithRefund(state, bookingId, reason, state.role);
 }
 
-/** Releases a payout if the payout rules allow it, and tells the host. */
+/**
+ * Cancels a booking and settles the money (engine/payouts.ts settleCancellation, policy in
+ * config.ts): records booking.refund once paid, releases what the host keeps, cancels the
+ * rest of the payouts, marks stored boxes returned (the student collects them), and tells
+ * both roles. No-op if the booking can't be cancelled.
+ */
+function cancelWithRefund(state: DemoState, bookingId: string, reason: string, by: Role | "system"): DemoState {
+  const booking = findBooking(state, bookingId);
+  const now = state.now;
+  const event: BookingEvent = { type: "cancel", reason, by };
+  if (!booking || !canTransition(booking, event, now)) return state;
+  const settlement = settleCancellation(booking, now);
+
+  let s = applyEvent(state, bookingId, event, now);
+  let next: Booking = { ...findBooking(s, bookingId)!, payouts: settlement.payouts };
+  // The student collects whatever is in storage, which frees the host's space.
+  next = {
+    ...next,
+    boxes: next.boxes.map((box) =>
+      box.status === "stored"
+        ? {
+            ...box,
+            status: "returned",
+            history: [...box.history, { at: now, status: "returned", stage: "return", note: "Collected after cancellation" }],
+          }
+        : box,
+    ),
+  };
+  if (settlement.stage !== "before_payment") {
+    next = { ...next, refund: { amount: settlement.refund, at: now, reason: settlement.summary } };
+  }
+  for (const payout of settlement.payouts) {
+    const before = booking.payouts.find((p) => p.milestone === payout.milestone);
+    if (payout.status === "released" && before?.status !== "released") {
+      next = addTimeline(next, "payout_released", now, "system", `${formatCents(payout.amount)} kept by the host after cancellation`);
+    }
+  }
+  s = replaceBooking(s, next);
+
+  // "Booking cancelled" notices come from applyEvent (engine/notifications.ts, #28);
+  // these add only the money: the student's refund and what the host keeps.
+  const money: NotificationInput[] = [];
+  if (settlement.stage !== "before_payment") {
+    money.push({
+      role: "student",
+      title: `Refund for ${bookingId}: ${formatCents(settlement.refund)}`,
+      body: settlement.summary,
+      href: "/student/payments",
+    });
+  }
+  if (settlement.hostKeeps > 0) {
+    money.push({
+      role: "homeowner",
+      title: `You keep ${formatCents(settlement.hostKeeps)} from ${bookingId}`,
+      body: "The rest of the payout is cancelled.",
+      href: "/homeowner/earnings",
+    });
+  }
+  return notify(s, now, ...money.filter((n) => concerns(s, next, n.role)));
+}
+
+/** The other party's notifications for a booking event (copy in `engine/notifications.ts`). */
+function eventNotifications(state: DemoState, booking: Booking, event: BookingEvent): NotificationInput[] {
+  return bookingEventNotifications(booking, event, namesFor(state, booking));
+}
+
+/** First names and place for a booking's notifications and messages. */
+function namesFor(state: DemoState, booking: Booking): NotificationNames {
+  return {
+    student: personName(state, booking.studentId),
+    host: personName(state, booking.hostId),
+    place: listingTitle(state, booking.listingId),
+  };
+}
+
+function personName(state: DemoState, personId: string): string {
+  return [state.student, state.homeowner, ...state.people].find((p) => p.id === personId)?.firstName ?? "Guest";
+}
+
+/** Releases a payout if the payout rules allow it, and tells both parties. */
 function releaseIfAllowed(
   state: DemoState,
   bookingId: string,
@@ -327,46 +327,79 @@ function releaseIfAllowed(
   if (!booking || !canReleasePayout(booking, milestone, state.incidents)) return state;
   const next = releasePayout(booking, milestone, now, state.incidents);
   const payout = next.payouts.find((p) => p.milestone === milestone)!;
-  return notify(replaceBooking(state, next), now, {
-    role: "homeowner",
-    title: `${milestone === "midpoint" ? "Midpoint" : "Final"} payout released: ${formatCents(payout.amount)}`,
-    body: `${payout.pct}% of your ${booking.id} payout is on its way.`,
-    href: "/homeowner/earnings",
-  });
+  const items = payoutNotifications(next, payout, namesFor(state, next)).filter((n) => concerns(state, next, n.role));
+  return notify(replaceBooking(state, next), now, ...items);
+}
+
+/**
+ * Whether a role's demo persona is part of `booking`: the demo student's own bookings
+ * concern both roles; the demo host also hears about other students' bookings on their
+ * listings. So Jordan's HB-101 never notifies the demo student.
+ */
+function concerns(state: DemoState, booking: Booking, role: Role): boolean {
+  return booking.studentId === state.student.id || (role === "homeowner" && booking.hostId === state.homeowner.id);
+}
+
+/**
+ * What happens on its own when the clock reaches `now` (#25). Every booking except the
+ * active one takes the steps whose time has come (engine/time.ts), each at its scheduled
+ * time, releasing payouts the rules allow. Then each missed deadline gets one reminder.
+ * Notifications only go to a role whose demo persona is part of the booking (the demo
+ * student's own bookings concern both roles), so Jordan's HB-101 doesn't notify the student.
+ */
+function progressBackground(state: DemoState, now: ISODateTime): DemoState {
+  let s = state;
+  for (const { id } of state.bookings) {
+    if (id === state.activeBookingId) continue;
+    for (let step = nextScheduledStep(findBooking(s, id)!, now); step; step = nextScheduledStep(findBooking(s, id)!, now)) {
+      const booking = findBooking(s, id)!;
+      if (!canTransition(booking, step.event, step.at)) break;
+      const next = transition(booking, step.event, step.at);
+      const items = eventNotifications(s, next, step.event).filter((n) => concerns(state, next, n.role));
+      s = notify(replaceBooking(s, next), step.at, ...items);
+      if (step.release) s = releaseIfAllowed(s, id, step.release, step.at);
+    }
+  }
+  for (const booking of s.bookings) {
+    for (const { at, ...reminder } of overdueReminders(booking, now)) {
+      if (!concerns(state, booking, reminder.role) || s.notifications.some((n) => n.title === reminder.title)) continue;
+      s = notify(s, at, reminder);
+    }
+  }
+  return s;
 }
 
 // ---------- boxes ----------
 
-function updateBox(state: DemoState, boxId: string, fn: (box: Box, booking: Booking) => Box): DemoState {
-  const booking = state.bookings.find((b) => b.boxes.some((box) => box.id === boxId));
-  if (!booking) return state;
-  return replaceBooking(state, {
-    ...booking,
-    boxes: booking.boxes.map((box) => (box.id === boxId ? fn(box, booking) : box)),
-  });
+function bookingOfBox(state: DemoState, boxId: string): Booking | undefined {
+  return state.bookings.find((b) => b.boxes.some((box) => box.id === boxId));
 }
 
-const SCAN_STATUS: Record<ScanStage, BoxStatus | null> = {
-  move_in: "stored",
-  midpoint: null, // keep the current status
-  return: "returned",
-};
-
 /**
- * Records a scan in the box history. When the last box of a paid booking is scanned
- * in at move-in, the booking itself moves in.
+ * Scans a box with the engine's rules (`engine/boxes.ts`), taking a sample photo at move-in
+ * and midpoint. Invalid scans leave the state unchanged. When the last box of a paid booking
+ * is scanned in at move-in, the booking itself moves in.
  */
 function scanBox(state: DemoState, boxId: string, stage: ScanStage): DemoState {
-  const next = updateBox(state, boxId, (box) => {
-    const status = SCAN_STATUS[stage] ?? box.status;
-    return { ...box, status, history: [...box.history, { at: state.now, status, stage }] };
-  });
-  if (next === state || stage !== "move_in") return next;
-  const booking = next.bookings.find((b) => b.boxes.some((box) => box.id === boxId))!;
-  if (booking.status === "paid" && booking.boxes.every((box) => box.status === "stored")) {
-    return applyEvent(next, booking.id, { type: "move_in" }, state.now);
+  const booking = bookingOfBox(state, boxId);
+  if (!booking) return state;
+  const index = booking.boxes.findIndex((box) => box.id === boxId);
+  const photo = sampleEvidence(stage, index);
+  const scanned = scanBookingBox(booking, boxId, stage, state.now, { photo, actor: state.role });
+  if (scanned === booking) return state;
+  const next = replaceBooking(state, scanned);
+  if (stage === "move_in" && scanned.status === "paid" && scanned.boxes.every((box) => box.status === "stored")) {
+    return applyEvent(next, scanned.id, { type: "move_in" }, state.now);
   }
   return next;
+}
+
+/** Adds a photo to a box as the current role (no-op for an unknown box or empty path). */
+function addEvidence(state: DemoState, boxId: string, photo: string): DemoState {
+  const booking = bookingOfBox(state, boxId);
+  if (!booking) return state;
+  const next = addBoxEvidence(booking, boxId, photo, state.now, state.role);
+  return next === booking ? state : replaceBooking(state, next);
 }
 
 // ---------- advanceTo ----------
@@ -451,44 +484,34 @@ function runMilestone(state: DemoState, id: string, milestone: DemoMilestone): D
 
 // ---------- incidents ----------
 
-/** Minimal incidents (P2 #26 builds the full flow): opens one on the active booking. */
-function simulateIssue(state: DemoState, type: IncidentType): DemoState {
-  const booking = state.activeBookingId ? findBooking(state, state.activeBookingId) : undefined;
-  if (!booking) return state;
+/**
+ * Opens an incident on `bookingId` (default: the active booking); rules in engine/incidents.ts.
+ * No-op when the booking's status doesn't allow that issue or one of the same type is open.
+ * - missing_box: marks the last stored (else returned) box missing; the 60% stays held.
+ * - overdue_checkin: the 40% stays held until it's resolved.
+ * - cancellation: the host cancels and the refund policy applies right away.
+ */
+function simulateIssue(state: DemoState, type: IncidentType, bookingId?: string): DemoState {
+  const targetId = bookingId ?? state.activeBookingId;
+  const booking = targetId ? findBooking(state, targetId) : undefined;
+  if (!booking || !canSimulateIssue(booking, type, state.incidents)) return state;
   const now = state.now;
-  const incidentId = `INC-${state.incidents.length + 1}`;
+  const incidentId = nextIncidentId(state.incidents);
 
-  let next = booking;
-  let boxId: string | undefined;
-  let description: string;
-  switch (type) {
-    case "missing_box": {
-      const box =
-        booking.boxes.findLast((b) => b.status === "stored") ??
-        booking.boxes.findLast((b) => b.status === "returned");
-      if (box) {
-        boxId = box.id;
-        next = {
-          ...next,
-          boxes: next.boxes.map((b) =>
-            b.id === box.id
-              ? { ...b, status: "missing", history: [...b.history, { at: now, status: "missing", note: incidentId }] }
-              : b,
-          ),
-        };
-        description = `Box ${box.id} (${box.size.replace(/_/g, " ")}) wasn't found at the last scan.`;
-      } else {
-        description = `A box from ${booking.id} is missing.`;
-      }
-      break;
-    }
-    case "overdue_checkin":
-      description = `The midpoint check-in for ${booking.id} was due ${shortDate(booking.checkInDueAt)} and hasn't been submitted.`;
-      break;
-    case "cancellation":
-      description = `${state.student.firstName} asked to cancel ${booking.id}.`;
-      break;
+  let base = state;
+  if (type === "cancellation") {
+    base = cancelWithRefund(state, booking.id, HOST_CANCEL_REASON, "homeowner");
+    if (base === state) return state;
   }
+  let next = findBooking(base, booking.id)!;
+  const box = type === "missing_box" ? missingBoxCandidate(next) : undefined;
+  const boxId = box?.id;
+  if (box) next = markBoxMissing(next, box.id, incidentId, now);
+  const description = describeIncident(type, next, {
+    box,
+    hostName: state.homeowner.firstName,
+    refundText: next.refund?.reason,
+  });
   next = addTimeline(next, "incident_opened", now, "system", description);
 
   const incident: Incident = {
@@ -500,7 +523,7 @@ function simulateIssue(state: DemoState, type: IncidentType): DemoState {
     ...(boxId ? { boxId } : {}),
     description,
   };
-  const s: DemoState = { ...replaceBooking(state, next), incidents: [...state.incidents, incident] };
+  const s: DemoState = { ...replaceBooking(base, next), incidents: [...base.incidents, incident] };
   return notify(
     s,
     now,
@@ -510,32 +533,24 @@ function simulateIssue(state: DemoState, type: IncidentType): DemoState {
 }
 
 /**
- * Resolves an open incident. A missing box goes back to the status it had before. If the
- * booking already completed with its final payout held for this incident, it's released.
+ * Resolves an open incident (empty text gets a default resolution):
+ * - missing_box: the box goes back (returned after retrieval, else its earlier status), and
+ *   a final 60% held only by this incident is released if the dispute window has closed.
+ * - overdue_checkin: performs the check-in if the booking is still moved_in and releases the 40%.
+ * - cancellation: just closes it; the refund was applied when it opened.
  */
-function resolveIssue(state: DemoState, incidentId: string, resolution: string): DemoState {
+function resolveIssue(state: DemoState, incidentId: string, text: string): DemoState {
   const incident = state.incidents.find((i) => i.id === incidentId);
   if (!incident || incident.status !== "open") return state;
   const now = state.now;
+  const resolution = text.trim() || DEFAULT_RESOLUTION[incident.type];
 
-  let s: DemoState = {
-    ...state,
-    incidents: state.incidents.map((i) =>
-      i.id === incidentId ? { ...i, status: "resolved", resolvedAt: now, resolution } : i,
-    ),
-  };
+  let s: DemoState = { ...state, incidents: resolveIncident(state.incidents, incidentId, resolution, now) };
   const booking = findBooking(s, incident.bookingId);
   if (booking) {
     let next = booking;
-    if (incident.boxId) {
-      next = {
-        ...next,
-        boxes: next.boxes.map((b) => {
-          if (b.id !== incident.boxId || b.status !== "missing") return b;
-          const before = b.history.findLast((h) => h.status !== "missing")?.status ?? "stored";
-          return { ...b, status: before, history: [...b.history, { at: now, status: before, note: resolution }] };
-        }),
-      };
+    if (incident.type === "missing_box" && incident.boxId) {
+      next = restoreMissingBox(next, incident.boxId, resolution, now);
     }
     s = replaceBooking(s, addTimeline(next, "incident_resolved", now, "system", resolution));
   }
@@ -545,6 +560,12 @@ function resolveIssue(state: DemoState, incidentId: string, resolution: string):
     { role: "student", title: `Issue resolved: ${incident.bookingId}`, body: resolution, href: "/student/bookings" },
     { role: "homeowner", title: `Issue resolved: ${incident.bookingId}`, body: resolution, href: "/homeowner/inventory" },
   );
+  if (incident.type === "overdue_checkin") {
+    if (findBooking(s, incident.bookingId)?.status === "moved_in") {
+      s = applyEvent(s, incident.bookingId, { type: "check_in" }, now);
+    }
+    s = releaseIfAllowed(s, incident.bookingId, "midpoint", now);
+  }
   return releaseIfAllowed(s, incident.bookingId, "final", now);
 }
 
@@ -606,16 +627,49 @@ function setListingActive(state: DemoState, listingId: string, active: boolean):
 
 // ---------- messages and notifications ----------
 
+/**
+ * Sends a message as the current role, then adds at most one canned reply:
+ * - in the role's own support thread, support answers every message (keyword-matched copy);
+ * - in a booking thread the role is part of, the other party answers once per thread.
+ * Replies use the same `at` as the message: `messages(threadId)` sorts stably, so a reply
+ * always follows the message it answers, even if the clock hasn't moved. Ids: "msg-<n>"
+ * for the message, "msg-<n+1>-auto" for the reply (the suffix tracks "once per thread").
+ */
 function sendMessage(state: DemoState, threadId: string, body: string): DemoState {
   const text = body.trim();
   if (!text) return state;
+  const message: Message = {
+    id: `msg-${state.messages.length + 1}`,
+    threadId,
+    from: state.role,
+    senderId: state.role === "student" ? state.student.id : state.homeowner.id,
+    body: text,
+    at: state.now,
+  };
+  const messages = [...state.messages, message];
+  const reply = autoReply(state, threadId, text, messages);
   return {
     ...state,
-    messages: [
-      ...state.messages,
-      { id: `msg-${state.messages.length + 1}`, threadId, from: state.role, body: text, at: state.now },
-    ],
+    messages: reply ? [...messages, { id: `msg-${messages.length + 1}-auto`, ...reply }] : messages,
   };
+}
+
+/** The canned reply to a message the current role just sent, or null. */
+function autoReply(state: DemoState, threadId: string, text: string, messages: Message[]): Omit<Message, "id"> | null {
+  const role = state.role;
+  const at = state.now;
+  if (threadId === supportThreadId(role)) {
+    return { threadId, from: "support", body: supportReply(role, text), at };
+  }
+  const booking = findBooking(state, threadId);
+  if (!booking) return null;
+  const isParty = role === "student" ? booking.studentId === state.student.id : booking.hostId === state.homeowner.id;
+  if (!isParty) return null;
+  const other: Role = role === "student" ? "homeowner" : "student";
+  if (messages.some((m) => m.threadId === threadId && m.from === other && m.id.endsWith("-auto"))) return null;
+  const senderId = other === "student" ? booking.studentId : booking.hostId;
+  const toName = personName(state, role === "student" ? booking.studentId : booking.hostId);
+  return { threadId, from: other, senderId, body: bookingThreadReply(other, toName), at };
 }
 
 function markNotificationsRead(state: DemoState, role: Role): DemoState {

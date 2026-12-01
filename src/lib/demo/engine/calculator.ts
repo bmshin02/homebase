@@ -38,7 +38,8 @@ function categoryFor(requiredCuFt: number): SizeCategory {
 
 /**
  * Estimates the space a student needs.
- * - itemsCuFt = Σ boxes (BOX_SPECS L×W×H / 1728) + Σ large items (LARGE_ITEM_CU_FT), 1 decimal.
+ * - itemsCuFt = Σ boxes (BOX_SPECS L×W×H / 1728) + Σ large items (LARGE_ITEM_CU_FT)
+ *   + Σ custom boxes (count × L×W×H / 1728), 1 decimal.
  * - requiredCuFt = itemsCuFt × (1 + PACKING_BUFFER), 1 decimal.
  * - boxEquivalents = ceil(itemsCuFt / medium box cu ft).
  * - sizeCategory from SIZE_CATEGORY_MAX_CU_FT on requiredCuFt.
@@ -51,6 +52,11 @@ export function estimateSpace(needs: StorageNeeds): SpaceEstimate {
   }
   for (const kind of Object.keys(LARGE_ITEM_CU_FT) as LargeItemKind[]) {
     rawCuFt += safeCount(needs.largeItems?.[kind]) * LARGE_ITEM_CU_FT[kind];
+  }
+  for (const box of needs.customBoxes ?? []) {
+    rawCuFt +=
+      (safeCount(box.count) * safeCount(box.lengthIn) * safeCount(box.widthIn) * safeCount(box.heightIn)) /
+      CUBIC_INCHES_PER_CUBIC_FOOT;
   }
 
   const itemsCuFt = roundTo(rawCuFt, 1);

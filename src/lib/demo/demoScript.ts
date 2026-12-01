@@ -151,20 +151,20 @@ const STUDENT_STEPS: DemoStep[] = defineSteps("student", "student", [
   {
     title: "Tell us what you're storing",
     description: "Set how many boxes and large items you have, your dates and how you'll get your things there.",
-    href: "/find-storage",
+    href: "/student/find-storage",
     isDone: (state) => hasBooking(state) || needsChanged(state),
     autoplay: (actions) => actions.setNeeds(DEMO_NEEDS),
   },
   {
     title: "Compare HomeRobo matches",
     description: "See nearby spaces that fit your things, with the full price and moving options shown up front.",
-    href: "/find-storage",
+    href: "/student/find-storage",
     isDone: hasBooking,
   },
   {
     title: "Book, sign and pay",
     description: "Request a space, see the host accept, then sign the storage agreement and pay. HomeBase holds the payment.",
-    href: "/find-storage",
+    href: "/student/find-storage",
     isDone: (state) => reached(state, "paid"),
     autoplay: (actions, state) => {
       ensurePaid(actions, state);
@@ -212,7 +212,7 @@ const HOST_STEPS: DemoStep[] = defineSteps("homeowner", "host", [
   {
     title: "Review a booking request",
     description: "Your space is listed and a student wants it. See what they're storing, for how long and what you'll earn.",
-    href: "/homeowner/requests",
+    href: "/homeowner/bookings",
     isDone: hasBooking,
     autoplay: (actions, state) => {
       ensureRequested(actions, state);
@@ -221,7 +221,7 @@ const HOST_STEPS: DemoStep[] = defineSteps("homeowner", "host", [
   {
     title: "Accept and sign",
     description: "Accept the request and finalize the storage agreement with the student.",
-    href: "/homeowner/requests",
+    href: "/homeowner/bookings",
     isDone: (state) => reached(state, "signed"),
     autoplay: (actions, state) => {
       ensurePaid(actions, state);
@@ -240,7 +240,7 @@ const HOST_STEPS: DemoStep[] = defineSteps("homeowner", "host", [
   {
     title: "Midpoint check-in",
     description: "Confirm the boxes are safe halfway through the summer and receive 40% of your payout.",
-    href: "/homeowner/check-ins",
+    href: "/homeowner/inventory",
     isDone: (state) => payoutReleased(state, "midpoint"),
     autoplay: (actions, state) => {
       ensurePaid(actions, state);
