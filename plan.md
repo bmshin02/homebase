@@ -35,9 +35,9 @@ A two-sided marketplace:
 
 - **Students (renters)** search nearby listings, compare them, book storage for exactly the dates they need, and pay online.
 - **Homeowners (hosts)** list unused space (garage, basement, spare room, closet), set a price and available dates, and earn income from space they already have.
-- **HomeBase** takes a fee on each booking.
+- **HomeBase** holds the student's payment, releases it to the host in two parts (40% at the midpoint check-in, 60% after retrieval), and earns a commission on each booking plus revenue from labeled sponsored offers.
 
-**Trust and safety:** identity verification, clear storage agreements, and two-way reviews.
+**Trust and safety:** identity verification, signed storage contracts, barcoded box inventory with photo evidence, midpoint check-ins, and a dispute window before the final payout.
 
 **Launch strategy:** start with one campus, recruit hosts near it, then expand.
 
@@ -49,136 +49,189 @@ A two-sided marketplace:
 
 ---
 
-## 5. Website Features
+## 5. Website Blueprint
 
-### 5.1 MVP (must have for the demo)
+The source for this section is the team's *Website and Demo Blueprint* (`docs/blueprint/Homebase_Website_Blueprint.pdf`). It sets the screens, the demo and the build priorities. Where it and `DESIGN.md` differ, **`DESIGN.md` wins on visuals**: the blueprint's forest-green wireframes show layout only, and we keep HomeBase Blue + yellow.
 
-**Public / marketing**
-- Landing page: hero with tagline, the problem, how it works (for students and for hosts), trust features, call to action.
-- "Become a host" page.
-- About / FAQ.
+### 5.1 One website, three experiences
 
-**Accounts**
-- Sign up / log in with email (a `.edu` email check for students).
-- Role choice: Student, Host, or both.
-- Profile page with photo, school, and a "verified" badge.
+| Area | What it holds |
+|---|---|
+| **Public homepage** | Value proposition, benefits, how it works, trust and safety, sign in |
+| **Find Storage** | Space calculator, map, filters, HomeRobo matching, listings and booking |
+| **Become a Host** | Benefits, earnings calculator, requirements and registration |
+| **Student portal** | Bookings, boxes, moving, payments, messages and support |
+| **Homeowner portal** | Spaces, requests, inventory, check-ins, earnings and calendar |
+| **Try Demo** | Student and homeowner sandbox; sample data, no real account or payment |
 
-**Listings (host side)**
-- Create/edit a listing: title, description, photos, address (only an approximate location is shown publicly), space type (closet / room / garage / basement), size (sq ft and/or "fits ~N boxes"), price per month, available date range, rules (climate-controlled, access hours, no perishables, etc.).
-- Host dashboard: my listings, incoming booking requests, earnings.
+**HomeRobo** is the product name for our matching assistant (the calculator, the ranked matches and the "why this matches" reasons).
 
-**Search & compare (student side)**
-- Search by campus/location and dates.
-- Filters: price, space size, space type, distance from campus, date availability.
-- Results as a list plus a map view.
-- Listing detail page: photos, details, host profile, reviews, price breakdown.
+### 5.2 Public site
 
-**AI features** (see §6)
-- Space estimator: student enters a list of belongings, AI estimates the space they need.
-- Recommendations: listings ranked by fit with that estimate, plus price, dates, and distance.
+- **Nav:** Find Storage · Become a Host · How It Works · Trust & Safety · Try Demo · Sign In.
+- **Homepage:** hero ("Your belongings. A place to call home." / "Affordable local storage matched to your needs by HomeRobo.") with *Find storage* and *Become a host* buttons; a **Find your space** bar (near campus, storage dates, number of boxes, moving method → *Find my storage*); three steps (tell us your needs → get matched → store securely); a *Try interactive demo, no account or payment required* strip; footer links (About, Help Center, Trust & Safety, Privacy, Terms).
+- **Find Storage** (`/find-storage`): filter row (near campus, price, distance, dates, capacity, moving); HomeRobo recommendations banner; map with price pins beside listing cards. Each card shows the **total price** and a plain reason for the match ("1.2 miles from campus. Ground floor, enclosed storage. Matches capacity requirements.").
+- **Listing detail + booking:** photos, details, host, reviews, price breakdown, moving option → request → contract → simulated payment.
+- **Become a Host** (`/host`, exists): add an earnings calculator, requirements and a registration call to action.
+- **Trust & Safety** (`/trust-safety`): verification, contracts, inventory tracking, the 40/60 payout hold and how disputes work.
 
-**Booking**
-- Request to book → host accepts/declines.
-- Storage agreement shown and accepted by both sides at booking (dates, items, price, access, liability terms).
-- Payment at checkout with HomeBase's fee itemized (test mode for the demo).
-- Student dashboard: upcoming/active/past bookings.
+### 5.3 Portals
 
-**Trust**
-- Identity verification step (mocked for the demo; real provider later).
-- Reviews and ratings after a booking ends, both directions.
-- Basic messaging between student and host for a booking.
+Both portals share one shell: top bar (logo, Notifications, Profile) and a role sidebar. Use actionable deadlines, notifications and clear status labels throughout.
 
-### 5.2 Later (post-MVP)
-- Real ID verification (e.g. Stripe Identity).
-- Photo check-in/check-out of stored items.
-- Pickup/drop-off add-on (moving help).
-- Item insurance / protection plan.
-- Multi-campus expansion and campus ambassador program.
-- AI listing helper for hosts (writes a description and suggests a price from photos and location).
+| Student tab | Contents | Homeowner tab | Contents |
+|---|---|---|---|
+| Overview | Active bookings, deadlines, progress | Overview | Earnings, capacity, tasks |
+| Find Storage | Calculator, map, filters | My Spaces | Add, edit, pause listings |
+| My Bookings | Requests, contracts, history | Booking Requests / Bookings | Accept, decline, contracts |
+| My Boxes | Barcode IDs, photos, status | Inventory / Check-ins | Scan, document, submit evidence |
+| Moving | Methods, appointments, costs | Calendar | Availability and handovers |
+| Payments | Receipts, refunds, breakdown | Earnings | 40/60 payouts and history |
+| Messages | Host and support chat | Messages | Student communications |
+| Help & Settings | Disputes, profile, verification | Help & Settings | Incidents, identity, payout details |
 
----
+- **Student overview** answers: where are my belongings, what is due next, when can I get them back? Stat cards (1 active booking · 6 stored boxes · 50% elapsed), active booking (dates, contract, inventory), upcoming actions, my boxes, a clearly labeled sponsored partner.
+- **Homeowner overview** answers: how much am I earning, how much space is free, what is due? Stat cards ($340 earnings, $136 paid / $204 pending · 2 bookings · 65% occupied), new request with a response deadline and accept/decline, required check-in with a countdown, inventory, earnings milestones.
 
-## 6. How HomeBase Uses AI
+### 5.4 Money: the 40/60 payout
 
-1. **Space estimator.** The student types or pastes a list of belongings ("2 suitcases, mini fridge, 6 boxes, bike, desk chair"). An LLM returns a structured estimate: approximate cubic feet / sq ft, a size category (Small closet / Half room / Full room / Garage bay), and a suggested box count. Optional: estimate from photos.
-2. **Listing recommendations.** Listings that fit the estimated space and the student's dates are ranked by fit, price, and distance, and the AI writes a short reason for each pick ("Fits your 6 boxes + bike, 0.8 mi from campus, under budget").
-3. **(Later) Host listing assistant.** Writes the listing description and suggests a competitive price.
-4. **(Later) Support/FAQ assistant.** Answers common questions about agreements, access, and policies.
+The student pays up front. HomeBase holds the payment and releases it to the host in two parts:
 
-Implementation: call the Claude API (`claude-sonnet-5-5` for estimation and recommendations) from a server route, with a fixed JSON output schema so the estimate can feed the filters directly. Never call it from the browser.
+1. **40%** after the midpoint check-in is submitted and approved.
+2. **60%** after retrieval, once the dispute window closes with no open issue.
 
----
+HomeBase earns a **commission** on each booking (shown as its own line at checkout) plus **advertising** from clearly labeled sponsored partners (e.g. packaging offers). Rates are open decisions (§9).
 
-## 7. Tech Stack (proposed)
+### 5.5 Try Demo (sandbox)
 
-| Layer | Choice | Why |
+A two-to-three-minute guided experience with sample data and no real payment. Both roles act on **one shared simulated booking**, so switching roles never loses state.
+
+| Step | Student | Homeowner |
 |---|---|---|
-| Framework | **Next.js (App Router) + TypeScript** | One codebase for pages and API routes; easy to deploy |
-| Styling | **Tailwind CSS** + shadcn/ui | Fast to build a clean, consistent UI |
-| Auth + DB + file storage | **Supabase** (Postgres, Auth, Storage) | Free tier; email auth, row-level security, image uploads |
-| Maps | **Mapbox** or Leaflet + OpenStreetMap | Map search view, distance from campus |
-| Payments | **Stripe Connect** (test mode) | Marketplace payouts to hosts with a platform fee |
-| AI | **Claude API** (Anthropic SDK) | Space estimator and recommendations |
-| Hosting | **Vercel** | Free, zero-config Next.js deploys |
+| 01 | Set number and size of boxes, dates and duration | Set available capacity and sample rate; see estimated earnings |
+| 02 | Review HomeRobo matches, total prices and moving options | Publish a sample listing and review the student's request |
+| 03 | Request booking, simulate acceptance, sign and pay | Accept the request and finalize the sample contract |
+| 04 | View generated box labels and move-in evidence | Simulate barcode scans and photo documentation |
+| 05 | Advance to midpoint, review check-in, see the 40% payout | Submit midpoint check-in; see the 40% payout |
+| 06 | Simulate retrieval, clear the dispute window, see the final 60% | Return boxes, clear final verification, receive 60% and relist |
 
-## 8. Data Model (first pass)
+**Demo controls:** switch role · advance time (acceptance, signing, move-in, midpoint, retrieval, final payout) · reset to the original sample state · simulate an issue (missing box, overdue check-in, cancellation) and its resolution · visible status (countdowns, booking state, 40/60 milestones, labeled sponsored offers). Sample data is fictional: properties, prices, reviews, labels and photos, with no personal information. The sandbox stays clearly separated from live data and payment systems.
 
-- **users**: id, name, email, role (student/host/both), school, avatar_url, verified (bool), created_at
-- **listings**: id, host_id → users, title, description, space_type, size_sqft, capacity_boxes, price_per_month, address, lat, lng, available_from, available_to, rules, photos[], is_active
-- **bookings**: id, listing_id, student_id, start_date, end_date, items_description, estimated_size, status (requested/accepted/declined/active/completed/cancelled), subtotal, platform_fee, total, agreement_accepted_at
-- **reviews**: id, booking_id, author_id, target_id, rating (1–5), comment
-- **messages**: id, booking_id, sender_id, body, created_at
-- **space_estimates**: id, user_id, items_input, result_json, created_at
+### 5.6 Internal operations dashboard (admin)
 
-**Revenue model:** platform fee on each booking (start at ~10–15%, charged to the student, shown as its own line at checkout). Exact rate TBD.
+Not part of the public demo. Overview & analytics (bookings, users, revenue, occupancy, conversion, satisfaction) · users & listings (verification, property review, pricing) · transactions & payouts (booking state, payments, deadlines, compensation) · check-ins & disputes (evidence review, overdue actions, incidents) · advertising (sponsors, campaign dates, approvals, placements) · HomeRobo & settings (matching rules, pricing, commission, deadlines).
+
+### 5.7 Demo Day run of show (3:00)
+
+| Time | Action |
+|---|---|
+| 0:00–0:20 | Introduce the problem and the homepage |
+| 0:20–0:50 | Enter student storage requirements |
+| 0:50–1:10 | Show HomeRobo matching and pricing |
+| 1:10–1:30 | Simulate booking, contract and payment |
+| 1:30–1:50 | Switch to the homeowner dashboard |
+| 1:50–2:10 | Show barcode and inventory tracking |
+| 2:10–2:30 | Advance time and release the 40% payout |
+| 2:30–2:50 | Complete retrieval and release the remaining 60% |
+| 2:50–3:00 | Explain commission and advertising revenue |
+
+The audience can explore the sandbox on their own afterward.
+
+---
+
+## 6. How HomeBase Uses AI (HomeRobo)
+
+1. **Space calculator (P1, rule-based).** Number and size of boxes plus large items → cubic feet, a size category and a capacity requirement. Deterministic, so the demo never depends on an API call.
+2. **Matching and reasons (P1, rule-based).** Listings that fit the capacity, dates and moving needs, ranked by fit, total price and distance, each with a short reason.
+3. **AI estimator (P2).** The student types a free-text list ("2 suitcases, mini fridge, 6 boxes, bike"); Claude returns a fixed JSON estimate that feeds the calculator. Called only from a server route with `claude-sonnet-5-5`; falls back to the rule-based calculator when no API key is set.
+4. **(Later)** Host listing assistant and a support/FAQ assistant.
+
+---
+
+## 7. Tech Stack
+
+| Layer | Choice | When |
+|---|---|---|
+| Framework | Next.js 16 (App Router) + TypeScript | Now |
+| Styling | Tailwind CSS v4 + shadcn/ui, tokens from `DESIGN.md` | Now |
+| Demo state | React context + reducer in `src/lib/demo/`, saved to `localStorage` | P1 |
+| Tests | Vitest for the demo engine (pricing, matching, booking state, payouts) | P1 |
+| Maps | Static illustrative map (P1) → Leaflet + OpenStreetMap (P2) | P1/P2 |
+| AI | Claude API from server routes | P2 |
+| Auth + DB + files | Supabase (Postgres, Auth, Storage) | P3 |
+| Payments | Stripe Connect test mode (held payment, 40/60 transfers) | P3 |
+| Hosting | Vercel | Now |
+
+## 8. Data Model and Demo Engine
+
+Priorities 1 and 2 run entirely on a client-side **demo engine** in `src/lib/demo/`, so the demo needs no login, database or payment provider. The same types become the Supabase schema in P3.
+
+- `types.ts`: the contract between the two tracks (see §10). Core types:
+  - **Campus**: name, lat/lng (demo: UC Irvine).
+  - **Listing**: id, hostId, title, spaceType (closet/room/garage/basement), description, photos, approximate lat/lng, distanceMiles, pricePerMonth, capacityBoxes, capacityCuFt, features (indoor, climate-controlled, ground floor, enclosed), movingAvailable, availableFrom/To, rating, reviews, isActive.
+  - **StorageNeeds**: boxes (count + size), large items, start/end dates, moving method.
+  - **Booking**: id (e.g. `HB-102`), listingId, studentId, dates, needs, status, price breakdown (storage, moving, commission, total), contract signed at, timeline events, payouts.
+  - **BookingStatus**: `requested → accepted → signed → paid → moved_in → midpoint_checked → retrieved → completed`, plus `declined` and `cancelled`.
+  - **Box**: id/barcode label (e.g. `HB-102-03`), size, photos, status (packed, stored, missing, returned), history.
+  - **Payout**: milestone (`midpoint` 40% / `final` 60%), amount, status (held, released).
+  - **Incident**: type (missing box, overdue check-in, cancellation), status, resolution.
+  - **Message**, **Notification**, **SponsoredOffer**, **MovingOption**.
+- `seed.ts`: fictional sample data (≈12 listings around campus, two hosts, one student, reviews, moving options, sponsored offers).
+- `engine/`: pure functions with Vitest tests: `pricing`, `calculator`, `matching`, `booking` (state machine + demo clock), `payouts`, `incidents`, `demoScript`.
+- `store.tsx`: `<DemoProvider>` and `useDemo()` → `{ state, actions, selectors }`. Actions: `setRole`, `setNeeds`, `requestBooking`, `acceptRequest`, `declineRequest`, `signContract`, `pay`, `scanBox`, `addEvidence`, `submitCheckIn`, `scheduleRetrieval`, `completeRetrieval`, `advanceTo(milestone)`, `simulateIssue`, `resolveIssue`, `reset`. Selectors give each dashboard its numbers (student: active bookings, stored boxes, % elapsed, next actions; homeowner: earnings paid/pending, bookings, occupancy %, tasks).
 
 ## 9. Open Items / Decisions Needed
 
-- **Launch campus:** which school do we demo with? (Affects map center, seed data, `.edu` domain.)
-- **Pricing:** price per month vs. a flat summer price; exact platform fee %.
-- **Liability:** what the storage agreement says about damage/loss; banned items list.
-- **Demo vs. real:** confirm the website is a working prototype with seeded data and test payments, not a live business.
+Tracked in #4 (defaults listed there so nothing is blocked) and #49 (legal, insurance, payment holding).
 
-## 10. Build Phases
+- **Launch campus:** the blueprint uses UC Irvine; confirm it as the demo campus (map center, seed data, `.edu` domain).
+- **Pricing:** price per month vs. a flat summer price; commission %; moving method prices.
+- **Payout split:** confirm 40% at midpoint / 60% after retrieval, and the dispute window length.
+- **Deadlines:** host response window (blueprint example: 18 hours) and check-in due times.
+- **Homepage headline:** blueprint copy ("Your belongings. A place to call home.") vs. the current one.
+- **Liability:** what the storage agreement says about damage/loss; banned items list. Validate payment holding limits, insurance and contract enforcement before any real launch.
 
-**Phase 0: Setup**
-- [x] Init Next.js 16 + TypeScript + Tailwind v4 + shadcn/ui.
-- [x] Brand basics: name, tagline, colors, logo, fonts. Defined in `DESIGN.md` (logo concept 3 in `docs/brand/`); tokens wired into Tailwind/shadcn (`src/app/globals.css`) and `next/font`.
-- [x] Supabase client helpers and `.env.example`.
-- [ ] Create the Supabase project and fill in `.env.local`.
-- [x] Deploy to Vercel: project `homebase`, live at https://homebase-students.vercel.app, connected to GitHub (merges to `main` deploy to production; PRs get preview URLs).
-- [ ] Add the Supabase env vars in Vercel once the project exists.
+## 10. Build Plan
 
-**Phase 1: Landing page**
-- [x] Landing (`/`), How it works (`/how-it-works`), Become a host (`/host`), FAQ (`/faq`). This alone is enough for the pitch presentation.
-- [ ] Team review of draft copy in `src/content/faq.ts` that depends on open decisions (banned items, damage/liability, launch campus).
-- [ ] Turn "Host sign-up opens soon" into a real sign-up link in Phase 2.
+### 10.1 Done
 
-**Phase 2: Accounts & listings**
-- Auth, profiles, roles.
-- Host listing create/edit with photo upload.
-- Seed ~15–20 realistic fake listings around the launch campus.
+- **Phase 0, setup:** Next.js 16 + TypeScript + Tailwind v4 + shadcn/ui, design tokens, Supabase client helpers, Vercel deploy (https://homebase-students.vercel.app). Creating the Supabase project and its env vars moves to P3.
+- **Phase 1, marketing pages:** landing, how it works, become a host, FAQ.
 
-**Phase 3: Search & listing pages**
-- Search with filters, list + map view, listing detail page.
+### 10.2 Priorities (from the blueprint)
 
-**Phase 4: AI**
-- Space estimator page/modal → structured result.
-- Recommendations ranked by the estimate, with reasons.
+Demonstrate the mechanism convincingly before investing in production integrations.
 
-**Phase 5: Booking & payments**
-- Request/accept flow, storage agreement, Stripe Connect test checkout with the platform fee, dashboards.
+- **P1 · Essential:** homepage, both demo roles, calculator, sample matches, simulated booking/payment, dashboards, 40/60 payout visual.
+- **P2 · Differentiation:** barcode simulation, photos, time controls, interactive map, countdowns, ads, synchronized role switching, AI estimator.
+- **P3 · Production:** real verification, payment integration, legal contracts, scanning, insurance, secure messaging, full admin tools.
 
-**Phase 6: Trust**
-- Mock ID verification + badge, reviews, booking messages.
+### 10.3 Work split: two tracks
 
-**Phase 7: Polish & demo**
-- Mobile responsiveness, empty/loading/error states, accessibility pass.
-- A scripted demo path: student estimates space → gets recommendations → books → host accepts → review.
+The work is split by layer so two people can build in parallel and merge often.
+
+| | **Track A · Frontend** | **Track B · Engine** |
+|---|---|---|
+| Owns | Pages and UI: `src/app/**`, `src/components/**` | Data, state and logic: `src/lib/demo/**`, `src/app/api/**` |
+| Builds | Homepage, Find Storage, listing + booking flow, portal shell and tabs, Try Demo UI, demo control bar, admin UI | Types, seed data, pricing, calculator, matching, booking state machine, payouts, demo store, demo script, time controls, issues, AI route, Supabase/Stripe |
+| Owner | Thomas | Brandon |
+| GitHub label | `track: A frontend` | `track: B engine` |
+
+**How the two tracks meet:**
+
+1. **Contract first.** Track B's first issue publishes `src/lib/demo/types.ts` and a `useDemo()` hook backed by seed data and stubbed actions. After that merges, the type names and hook shape are frozen; changes go through a PR the other track reviews.
+2. **Build against the contract.** Track A reads data only through `useDemo()` (and its selectors) and calls only its `actions`. Until an action is real, it is a no-op stub, so screens can be built and merged early.
+3. **No shared files.** Each track edits only its own folders. The one shared file is `types.ts`. Wire-up (mounting `<DemoProvider>` in a layout) belongs to Track A.
+4. **Small PRs to `main`.** One issue per branch (`feat/<issue#>-<slug>`), PR body says `Closes #<issue>`, the other person reviews. Run `lint`, `typecheck`, `build` (and `test` for engine work) before asking for review.
+5. **Integration checkpoints.** At the end of P1 and P2, both people walk the run of show (§5.7) together on the Vercel preview; that is the "Demo Day dry run" issue.
+
+Every issue is on GitHub with a track label, a priority milestone, acceptance criteria and its dependencies, so anyone can pick one up. Issues labeled `start here` have no dependencies. The pinned tracking issue, [#50](https://github.com/bmshin02/homebase/issues/50), lists them all in order. Track B's contract issue (#5) goes first.
 
 ## 11. Success Criteria for the Demo
 
-- A visitor understands the problem and the product from the landing page in under 30 seconds.
-- A student can go from "list of my stuff" to a confirmed (test) booking in under 3 minutes.
-- A host can create a listing with photos in under 5 minutes.
-- The AI estimate gives a reasonable size for a typical dorm move-out list.
+- A visitor understands the problem and the product from the homepage in under 30 seconds.
+- The full run of show (§5.7) fits in three minutes with no dead ends or reloads.
+- A student goes from "my boxes and dates" to a signed, paid (simulated) booking in under a minute of demo time.
+- Switching roles always shows the same booking in the same state.
+- Reset always returns to the original sample state.
+- The 40/60 payout and commission are visible and easy to explain.
