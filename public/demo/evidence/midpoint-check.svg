@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Boxes checked at the midpoint (sample photo)">
+<rect width="800" height="600" fill="#FDF8F0"/>
+<rect x="24" y="24" width="752" height="552" rx="28" fill="#FFF4BF" fill-opacity=".35" stroke="#0064A4" stroke-opacity=".18" stroke-width="3"/>
+<g fill="none" stroke="#0064A4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M140 470 H520"/>
+<rect x="170" y="330" width="160" height="140" fill="#E3EEF7"/>
+<rect x="330" y="350" width="160" height="120" fill="#E3EEF7"/>
+<rect x="230" y="210" width="170" height="120" fill="#E3EEF7"/>
+<path d="M170 370 H330 M330 390 H490 M230 250 H400"/>
+<circle cx="610" cy="230" r="80" fill="#FFF4BF"/>
+<path d="M570 232 L600 262 L652 200"/>
+</g>
+<text x="400" y="545" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="24" fill="#5E6B76">Midpoint check-in · sample photo</text>
+</svg>

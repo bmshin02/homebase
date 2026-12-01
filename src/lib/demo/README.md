@@ -87,7 +87,7 @@ Countdown helpers for deadlines: `formatCountdown(now, dueAt)` ("Due in 32 hours
 | `threads(role)`, `messages(threadId)` | Message threads a role can see (support + its bookings), and a thread's messages oldest first. Use `senderId` to show who wrote each one |
 | `steps(role)`, `currentStep(role)` | Guided demo steps (#13) |
 
-Display helpers: `formatCents`, `sizeCategoryLabel`.
+Display helpers: `formatCents`, `sizeCategoryLabel`, `boxLabelText`, `boxKindLabel`, `parseBarcode`, `scanProgress` (see "Boxes" below).
 
 ## For the engine (Track B)
 
@@ -102,6 +102,7 @@ Display helpers: `formatCents`, `sizeCategoryLabel`.
 | `engine/matching.ts` | #9 | Filter, rank and explain listings |
 | `engine/booking.ts` | #10 | Booking state machine and boxes |
 | `engine/payouts.ts` | #11 | 40/60 held payouts and host earnings |
+| `engine/boxes.ts` | #27 | Barcodes, labels, scan rules and photo evidence |
 | `reducer.ts`, `selectors.ts`, `store.tsx` | #12 | Compose the engine into the shared store; saved to `localStorage` |
 | `demoScript.ts` | #13 | Guided Student/Host 01–06 steps |
 
@@ -114,3 +115,21 @@ Guided steps and dashboard to-dos link into the portal tabs in `src/components/p
 ## Custom boxes
 
 `needs.customBoxes` holds boxes the student measured (`{ label?, lengthIn, widthIn, heightIn, count }`); the calculator adds their volume to the presets.
+
+## Boxes, barcodes and evidence (#27)
+
+`pay` creates one `Box` per preset box, large item and custom box, in that order. Custom boxes get size `"custom"` and their `label` (default "Custom box"). Ids are `<booking>-01`, `-02`, …
+
+- **Barcode payload:** `box.barcode` is `HB1:<box id>`, e.g. `HB1:HB-102-03` (`HB1` = HomeBase label format v1). Only uppercase letters, digits, `-` and `:`, so it fits Code128 and QR alphanumeric mode. Screens render it with any client-side generator; `parseBarcode(payload)` turns a scanned payload back into a box id.
+- **Label text:** `boxLabelText(box)` → "HB-102-03 · Medium box"; `boxKindLabel(box)` → "Medium box", "Mini fridge", "Guitar case".
+- **Scans** (`scanBox(boxId, stage)`), rules in `engine/boxes.ts`:
+
+  | Stage | Booking must be | Box | Photo |
+  |---|---|---|---|
+  | `move_in` | `paid` | `packed` → `stored` | sample move-in photo |
+  | `midpoint` | `moved_in` or `midpoint_checked` | `stored` (unchanged) | sample midpoint photo |
+  | `return` | `midpoint_checked` or `retrieved` | `stored` → `returned` | none |
+
+  Any other scan does nothing. Each scan adds `{ at, status, stage }` to `box.history` and a `box_scanned` timeline event. Scanning the last box of a paid booking in moves the booking in.
+- **Progress:** `scanProgress(booking, stage)` → `{ scanned, total }` (boxes with at least one scan at that stage).
+- **Evidence:** `addEvidence(boxId, photo)` appends to `box.photos` and adds an `evidence_added` event. Move-in (by scan or `advanceTo`) gives every box a sample photo from `/demo/evidence/`, and the midpoint check-in adds one to each stored box not yet scanned at the midpoint.
