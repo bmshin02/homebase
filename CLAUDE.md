@@ -10,7 +10,9 @@ HomeBase is a peer-to-peer storage marketplace ("Airbnb for storage"). College s
 
 ## Status
 
-Phase 1 (marketing pages) built: landing, how it works, become a host, FAQ. Deployed on Vercel (https://homebase-students.vercel.app; merges to `main` auto-deploy). Still open from Phase 0: create the Supabase project and add its env vars locally and in Vercel. Next is Phase 2 (accounts & listings).
+Phase 1 (marketing pages) built: landing, how it works, become a host, FAQ. Deployed on Vercel (https://homebase-students.vercel.app; merges to `main` auto-deploy).
+
+Next is the blueprint build (`docs/blueprint/Homebase_Website_Blueprint.pdf`, summarized in `plan.md` §5 and §10): a demo-first sandbox on a client-side demo engine, in priorities P1 (essential) → P2 (differentiation) → P3 (production: Supabase, Stripe, real verification). Work is split into **Track A · Frontend** (`src/app/**`, `src/components/**`) and **Track B · Engine** (`src/lib/demo/**`, `src/app/api/**`); every task is a GitHub issue with a track label and priority milestone. Pick an issue, branch as `feat/<issue#>-<slug>`, and say `Closes #<issue>` in the PR.
 
 ## Commands
 
@@ -32,6 +34,7 @@ No test runner yet; add Vitest when the first real logic lands (e.g. the estimat
 - `src/components/brand/`: logo and hand-drawn `doodles.tsx` spot icons. `src/assets/illustrations/`: doodles cut from the logo concept art (transparent PNGs).
 - `src/components/site/`: header, footer, FAQ accordion, and marketing building blocks (`Section`, `StepCard`, `Feature`, `CtaBand`, `Highlight`, `Annotation`).
 - `src/content/faq.ts`: FAQ copy, used by `/faq` and `/host`.
+- `src/lib/demo/` (planned, Track B): demo engine. `types.ts` is the contract between tracks; read data through `useDemo()` only.
 - `src/lib/supabase/`: `client.ts` (browser) and `server.ts` (server-only) Supabase clients.
 - `.env.example`: every env var the app uses. Copy to `.env.local`.
 
