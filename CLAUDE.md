@@ -20,9 +20,10 @@ npm run dev          # dev server at http://localhost:3000
 npm run build        # production build
 npm run lint         # ESLint
 npm run typecheck    # TypeScript, no emit
+npm test             # Vitest (demo engine)
 ```
 
-No test runner yet; add Vitest when the first real logic lands (e.g. the estimator schema). Before calling work done, run `lint`, `typecheck` and `build`.
+Vitest tests live next to engine code (`src/lib/demo/**/*.test.ts`). Before calling work done, run `lint`, `typecheck`, `test` and `build`.
 
 ## Code layout
 
