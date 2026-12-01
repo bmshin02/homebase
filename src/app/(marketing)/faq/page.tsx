@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Annotation, Container, CtaBand, Highlight, Section } from "@/components/site/marketing";
-import { FaqList } from "@/components/site/faq-list";
+import { Annotation, Container, CtaBand, Highlight } from "@/components/site/marketing";
+import { FaqSections } from "@/components/site/faq-sections";
 import { FAQ_GROUPS } from "@/content/faq";
 
 export const metadata: Metadata = {
@@ -38,12 +38,7 @@ export default function FaqPage() {
         </nav>
       </Container>
 
-      {FAQ_GROUPS.map((group) => (
-        <Section key={group.id} id={group.id} className="py-10 sm:py-12">
-          <h2 className="mb-6 text-[28px] font-semibold sm:text-[32px]">{group.title}</h2>
-          <FaqList items={group.items} />
-        </Section>
-      ))}
+      <FaqSections />
 
       <div className="pt-8" />
       <CtaBand
