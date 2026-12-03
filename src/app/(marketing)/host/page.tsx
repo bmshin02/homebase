@@ -20,6 +20,7 @@ import {
   SectionHeading,
 } from "@/components/site/marketing";
 import { FaqList } from "@/components/site/faq-list";
+import { HostEarningsCalculator } from "@/components/site/host-earnings-calculator";
 import { FAQ_GROUPS, HOST_FAQ_IDS } from "@/content/faq";
 import mark from "@/assets/illustrations/mark.png";
 
@@ -44,6 +45,13 @@ const CONTROLS = [
   "Which booking requests to accept",
 ];
 
+const REQUIREMENTS = [
+  "Offer a dry, secure closet, spare room, basement, attic or garage bay.",
+  "Agree on access hours and be available for scheduled drop-off and pick-up.",
+  "Complete host identity verification. Verification is simulated in the demo.",
+  "Record the stored items and submit a midpoint check-in with photos.",
+];
+
 const hostFaqs = FAQ_GROUPS.flatMap((group) => group.items).filter((item) =>
   HOST_FAQ_IDS.includes(item.id),
 );
@@ -63,9 +71,9 @@ export default function HostPage() {
             free.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex h-12 items-center rounded-full bg-primary-tint px-6 font-extrabold text-primary-pressed">
-              Host sign-up opens soon
-            </span>
+            <Link href="/demo#homeowner-demo" className={buttonVariants()}>
+              Try it as a host
+            </Link>
             <Link href="/how-it-works#hosts" className={buttonVariants({ variant: "outline" })}>
               How hosting works
             </Link>
@@ -82,6 +90,14 @@ export default function HostPage() {
         </div>
       </Container>
 
+      <Section className="pt-0 sm:pt-0">
+        <SectionHeading
+          title="Estimate your earnings"
+          intro="See what you could earn if every available box spot is booked for the full period."
+        />
+        <HostEarningsCalculator />
+      </Section>
+
       <Section className="bg-card">
         <SectionHeading
           eyebrow="What works"
@@ -96,6 +112,18 @@ export default function HostPage() {
               </span>
               <h3 className="text-xl font-medium">{space.name}</h3>
               <p className="text-muted-foreground">{space.fits}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section className="bg-primary-tint">
+        <SectionHeading title="What hosts need" />
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          {REQUIREMENTS.map((requirement) => (
+            <li key={requirement} className="flex items-start gap-3 rounded-2xl bg-card p-5">
+              <CheckIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              {requirement}
             </li>
           ))}
         </ul>
@@ -143,8 +171,8 @@ export default function HostPage() {
 
       <CtaBand
         title="Ready when your neighbors move out"
-        body="Host sign-up opens soon. In the meantime, see exactly how hosting works."
-        primary={{ href: "/how-it-works#hosts", label: "How hosting works" }}
+        body="Explore hosting with sample data. No account or payment required."
+        primary={{ href: "/demo#homeowner-demo", label: "Try it as a host" }}
         secondary={{ href: "/faq", label: "All questions" }}
       />
     </>

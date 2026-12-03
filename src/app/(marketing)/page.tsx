@@ -66,7 +66,7 @@ export default function Home() {
             ))}
           </ul>
         </div>
-        <div className="flex min-w-0 flex-[1_1_380px] justify-center">
+        <div className="flex min-w-0 max-w-full flex-[1_1_380px] justify-center">
           <Image
             src={handoff}
             alt="A student with a backpack hands a box to a smiling host"

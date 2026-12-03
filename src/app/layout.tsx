@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Fredoka, Nunito, Patrick_Hand } from "next/font/google";
 import { DemoProvider } from "@/lib/demo";
 import { DemoGuide } from "@/components/demo/demo-guide";
@@ -43,7 +44,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* One demo state for public pages, both portals and the guided demo (#23). */}
         <DemoProvider>
           {children}
-          <DemoGuide />
+          <Suspense fallback={null}>
+            <DemoGuide />
+          </Suspense>
         </DemoProvider>
       </body>
     </html>
