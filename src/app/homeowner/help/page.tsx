@@ -1,7 +1,8 @@
-import { TabPlaceholder, tabMetadata } from "@/components/portal";
+import { tabMetadata } from "@/components/portal";
+import { HelpSettings } from "@/components/portal/help-settings";
 
 export const metadata = tabMetadata("homeowner", "help");
 
 export default function Page() {
-  return <TabPlaceholder role="homeowner" slug="help" />;
+  return <HelpSettings role="homeowner" />;
 }
