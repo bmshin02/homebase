@@ -10,3 +10,5 @@ export { formatCountdown, formatDemoDate, isOverdue } from "./engine/time";
 export { boxKindLabel, boxLabelText, parseBarcode, scanProgress } from "./engine/boxes";
 export { MOVING_OPTIONS, COMMISSION_RATE, PAYOUT_SPLIT, DEMO_ACCOUNTS } from "./config";
 export { findDemoAccount } from "./engine/accounts";
+export { canSimulateIssue, openIncidents } from "./engine/incidents";
+export { DEMO_LISTING_ID } from "./demoScript";

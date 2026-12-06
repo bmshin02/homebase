@@ -26,7 +26,8 @@ import { createSeedState } from "./seed";
 import type { Booking, BookingStatus, DemoActions, DemoState, DemoStep, Role, StorageNeeds } from "./types";
 
 /** The demo story's listing: Maria's Oakwood Garage. */
-const DEMO_LISTING_ID = "oakwood-garage";
+/** The listing the guided demo books when the visitor hasn't picked one. */
+export const DEMO_LISTING_ID = "oakwood-garage";
 
 /** What "Do it for me" enters on Student 01. */
 const DEMO_NEEDS: Partial<StorageNeeds> = {
