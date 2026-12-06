@@ -16,6 +16,7 @@ import {
   type Match,
   type MovingMethod,
 } from "@/lib/demo";
+import { EstimateInput } from "./estimate-input";
 
 const sizes = ["small", "medium", "large"] as const;
 const largeItems: Record<LargeItemKind, string> = {
@@ -136,6 +137,7 @@ export function FindStorage() {
       <PageHeader title="Find Storage" description={`Compare local storage near ${campus.name}.`} />
       <section className="grid gap-4 rounded-3xl border border-border bg-card p-4 sm:p-6">
         <h2 className="text-2xl font-semibold">Space calculator</h2>
+        <EstimateInput />
         <fieldset className="grid gap-3 sm:grid-cols-3">
           <legend className="mb-2 font-bold">Box capacity</legend>
           {sizes.map((size) => (
