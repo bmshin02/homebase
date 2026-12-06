@@ -12,9 +12,11 @@ HomeBase is a peer-to-peer storage marketplace ("Airbnb for storage"). College s
 
 ## Status
 
-Phase 1 (marketing pages) built: landing, how it works, become a host, FAQ. Deployed on Vercel (https://homebase-students.vercel.app; merges to `main` auto-deploy).
+Built and deployed on Vercel (https://homebase-students.vercel.app; merges to `main` auto-deploy): the marketing pages, the client-side demo engine (P1 and P2: pricing, matching, booking lifecycle, 40/60 payouts, time controls, boxes, issues, notifications, AI estimator), Try Demo, Find Storage, listing detail and booking, and the first portal pages.
 
-Next is the blueprint build (`docs/blueprint/Homebase_Website_Blueprint.pdf`, summarized in `plan.md` §5 and §10): a demo-first sandbox on a client-side demo engine, in priorities P1 (essential) → P2 (differentiation) → P3 (production: Supabase, Stripe, real verification). Work is split into **Track A · Frontend** (`src/app/**`, `src/components/**`) and **Track B · Engine** (`src/lib/demo/**`, `src/app/api/**`); every task is a GitHub issue with a track label and priority milestone. Pick an issue, branch as `feat/<issue#>-<slug>`, and say `Closes #<issue>` in the PR.
+**Scope: demo only.** HomeBase is a presentable mockup for Demo Day, not a live product. Everything runs on seeded sample data in the browser. P3 production work (Supabase, real auth, Stripe, real ID verification) is on hold; don't start it unless the team decides otherwise.
+
+The build follows the blueprint (`docs/blueprint/Homebase_Website_Blueprint.pdf`, summarized in `plan.md` §5 and §10): a demo-first sandbox on a client-side demo engine, in priorities P1 (essential) → P2 (differentiation); P3 (production) is on hold. Work is split into **Track A · Frontend** (`src/app/**`, `src/components/**`) and **Track B · Engine** (`src/lib/demo/**`, `src/app/api/**`); every task is a GitHub issue with a track label and priority milestone. Pick an issue, branch as `feat/<issue#>-<slug>`, and say `Closes #<issue>` in the PR.
 
 ## Commands
 
