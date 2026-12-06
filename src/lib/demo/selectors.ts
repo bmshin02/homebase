@@ -2,7 +2,7 @@
  * Read-only views of the demo state (issue #12). Pure: `createSelectors(state)` returns
  * functions that compute from that state only.
  */
-import { DISPUTE_WINDOW_HOURS } from "./config";
+import { DEMO_ACCOUNTS, DISPUTE_WINDOW_HOURS } from "./config";
 import { currentStep, stepsFor } from "./demoScript";
 import { addHours, startOfDay } from "./engine/dates";
 import { percentElapsed } from "./engine/booking";
@@ -247,6 +247,11 @@ export function createSelectors(state: DemoState): DemoSelectors {
   };
 
   return {
+    account: (role = state.role) => {
+      const account = DEMO_ACCOUNTS.find((a) => a.role === role);
+      if (!account) throw new Error(`No demo account for ${role}`);
+      return { ...account, person: role === "student" ? state.student : state.homeowner };
+    },
     matches: () =>
       findMatches({
         listings: state.listings,

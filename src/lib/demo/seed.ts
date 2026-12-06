@@ -30,7 +30,7 @@ import type {
   StorageNeeds,
 } from "./types";
 
-export const DEMO_STATE_VERSION = 3; // 2: P2 engine (barcodes, evidence, refunds, sender ids). 3: separate host and student signatures
+export const DEMO_STATE_VERSION = 4; // 2: P2 engine (barcodes, evidence, refunds, sender ids). 3: separate host and student signatures. 4: demo sign-in
 
 /** A fresh copy of the original sample state. `reset()` restores exactly this. */
 export function createSeedState(): DemoState {
@@ -645,6 +645,7 @@ const OFFERS: SponsoredOffer[] = [
 const SEED: DemoState = {
   version: DEMO_STATE_VERSION,
   role: "student",
+  signedIn: false,
   now: NOW,
   campus: CAMPUS,
   student: STUDENT,

@@ -28,7 +28,7 @@ export function RolePicker() {
   const { state, actions, selectors } = useDemo();
 
   const start = (role: Role) => {
-    actions.setRole(role);
+    actions.signIn(role); // also signs in as that side's demo account
     guide.open(role);
     const current = guideProgress(selectors.steps(role), state).current;
     router.push(current?.href ?? portalHome(role));

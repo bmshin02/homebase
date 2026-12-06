@@ -56,6 +56,8 @@ import type {
 export type DemoAction =
   | { type: "setRole"; role: Role }
   | { type: "setNeeds"; patch: Partial<StorageNeeds> }
+  | { type: "signIn"; role: Role }
+  | { type: "signOut" }
   | { type: "requestBooking"; listingId: string }
   | { type: "acceptRequest"; bookingId: string }
   | { type: "declineRequest"; bookingId: string }
@@ -80,6 +82,10 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
     case "setRole":
       return state.role === action.role ? state : { ...state, role: action.role };
+    case "signIn":
+      return { ...state, role: action.role, signedIn: true };
+    case "signOut":
+      return state.signedIn ? { ...state, signedIn: false } : state;
     case "setNeeds":
       return { ...state, needs: { ...state.needs, ...action.patch } };
     case "requestBooking":
@@ -121,7 +127,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case "markNotificationsRead":
       return markNotificationsRead(state, action.role);
     case "reset":
-      return createSeedState();
+      return { ...createSeedState(), role: state.role, signedIn: state.signedIn };
   }
 }
 

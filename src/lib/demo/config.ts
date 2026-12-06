@@ -2,7 +2,7 @@
  * Demo engine settings. Defaults until the team decides (issue #4).
  * Change values here, not in engine code.
  */
-import type { BoxSize, LargeItemKind, MovingOption } from "./types";
+import type { BoxSize, DemoAccount, LargeItemKind, MovingOption } from "./types";
 
 /** HomeBase commission, as a fraction of the storage price, charged to the student. */
 export const COMMISSION_RATE = 0.12;
@@ -86,3 +86,12 @@ export const SIZE_CATEGORY_MAX_CU_FT = {
   half_room: 150,
   full_room: 400,
 } as const;
+
+/**
+ * Demo sign-in accounts (no real auth). The emails use a made-up domain and the
+ * password is shown on /sign-in, so anyone can try either side.
+ */
+export const DEMO_ACCOUNTS: DemoAccount[] = [
+  { role: "student", email: "alex@homebase.demo", password: "homebase" },
+  { role: "homeowner", email: "maria@homebase.demo", password: "homebase" },
+];
