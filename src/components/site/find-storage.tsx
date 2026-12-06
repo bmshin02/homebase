@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/portal";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -11,12 +12,20 @@ import {
   formatCents,
   sizeCategoryLabel,
   useDemo,
-  type Campus,
   type LargeItemKind,
   type Match,
   type MovingMethod,
 } from "@/lib/demo";
 import { EstimateInput } from "./estimate-input";
+
+const ListingsMap = dynamic(() => import("./listings-map"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-80 items-center justify-center rounded-3xl border border-border bg-primary-tint text-sm text-muted-foreground lg:h-[28rem]">
+      Loading map…
+    </div>
+  ),
+});
 
 const sizes = ["small", "medium", "large"] as const;
 const largeItems: Record<LargeItemKind, string> = {
@@ -66,10 +75,26 @@ export function HomepageSearch() {
   return null;
 }
 
-function ListingCard({ match }: { match: Match }) {
+function ListingCard({
+  match,
+  highlighted,
+  onHighlight,
+}: {
+  match: Match;
+  highlighted: boolean;
+  onHighlight(id: string | null): void;
+}) {
   const { listing, price, recommended, reasonText } = match;
   return (
-    <li className="overflow-hidden rounded-3xl border border-border bg-card">
+    <li
+      id={`listing-${listing.id}`}
+      tabIndex={-1}
+      onMouseEnter={() => onHighlight(listing.id)}
+      onMouseLeave={() => onHighlight(null)}
+      onFocus={() => onHighlight(listing.id)}
+      onBlur={() => onHighlight(null)}
+      className={`scroll-mt-6 overflow-hidden rounded-3xl border bg-card transition-shadow ${highlighted ? "border-primary shadow-float ring-2 ring-sun" : "border-border"}`}
+    >
       {listing.photos[0] && (
         <div className="relative aspect-2/1 bg-primary-tint">
           <Image src={listing.photos[0]} alt="" fill sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
@@ -91,46 +116,13 @@ function ListingCard({ match }: { match: Match }) {
   );
 }
 
-function ApproximateMap({ campus, matches }: { campus: Campus; matches: Match[] }) {
-  const offsets = matches.map(({ listing, price }) => ({
-    id: listing.id,
-    total: price.total,
-    x: (listing.approxLocation.lng - campus.location.lng) * Math.cos(campus.location.lat * Math.PI / 180),
-    y: campus.location.lat - listing.approxLocation.lat,
-  }));
-  const span = Math.max(0.012, ...offsets.flatMap(({ x, y }) => [Math.abs(x), Math.abs(y)]));
-
-  return (
-    <figure className="min-w-0 overflow-hidden rounded-3xl border border-border bg-card">
-      <figcaption className="p-4 text-sm font-bold">Approximate locations near {campus.name}</figcaption>
-      <div className="relative h-72 overflow-hidden bg-primary-tint" aria-hidden="true">
-        <div className="absolute inset-x-0 top-1/3 h-5 -rotate-12 bg-card/80" />
-        <div className="absolute inset-x-0 bottom-1/4 h-4 rotate-12 bg-card/80" />
-        <div className="absolute inset-y-0 left-1/3 w-4 rotate-12 bg-card/80" />
-        <div className="absolute left-1/2 top-1/2 size-20 -translate-1/2 rounded-full border border-primary/30 bg-primary/10" />
-        <span className="absolute left-1/2 top-1/2 -translate-1/2 rounded-full bg-card px-2 py-1 text-xs font-bold">
-          Campus
-        </span>
-        {offsets.map(({ id, total, x, y }) => (
-          <span
-            key={id}
-            className="absolute -translate-1/2 rounded-full bg-primary px-2 py-1 text-xs font-bold whitespace-nowrap text-primary-foreground shadow-float hover:z-10"
-            style={{ left: `${50 + (x / span) * 34}%`, top: `${50 + (y / span) * 39}%` }}
-          >
-            {formatCents(total)}
-          </span>
-        ))}
-      </div>
-    </figure>
-  );
-}
-
 export function FindStorage() {
   const { state, actions, selectors } = useDemo();
   const { needs, campus, movingOptions } = state;
   const datesValid = validDate(needs.startDate) && validDate(needs.endDate) && needs.startDate < needs.endDate;
   const estimate = estimateSpace(needs);
   const matches = datesValid && estimate.boxEquivalents > 0 ? selectors.matches() : [];
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   return (
     <>
@@ -207,11 +199,28 @@ export function FindStorage() {
         </div>
         <p role="status" className="font-bold">{matches.length} {matches.length === 1 ? "match" : "matches"}</p>
         {matches.length ? (
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <ul className="grid gap-4 sm:grid-cols-2">
-              {matches.map((match) => <ListingCard key={match.listing.id} match={match} />)}
+              {matches.map((match) => (
+                <ListingCard
+                  key={match.listing.id}
+                  match={match}
+                  highlighted={highlightedId === match.listing.id}
+                  onHighlight={setHighlightedId}
+                />
+              ))}
             </ul>
-            <ApproximateMap campus={campus} matches={matches} />
+            <ListingsMap
+              campus={campus}
+              matches={matches}
+              highlightedId={highlightedId}
+              onHighlight={setHighlightedId}
+              onSelect={(id) => {
+                const card = document.getElementById(`listing-${id}`);
+                card?.scrollIntoView({ behavior: "smooth", block: "center" });
+                card?.focus({ preventScroll: true });
+              }}
+            />
           </div>
         ) : (
           <div className="rounded-3xl border border-border bg-card p-6">

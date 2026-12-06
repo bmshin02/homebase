@@ -172,3 +172,37 @@
     width: 100%;
   }
 }
+
+/* Find Storage map pins (Leaflet divIcons, issue #31). */
+.hb-price-pin,
+.hb-campus-pin {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  padding: 0.25rem 0.55rem;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgb(20 50 74 / 0.25);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.hb-price-pin {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  cursor: pointer;
+}
+.hb-price-pin.is-active {
+  background: var(--color-sun);
+  color: var(--color-ink);
+  transform: translate(-50%, -50%) scale(1.15);
+}
+.hb-approx-circle {
+  stroke: var(--color-primary);
+  fill: var(--color-primary);
+}
+.hb-campus-pin {
+  background: var(--color-card);
+  color: var(--color-primary);
+  border: 2px solid var(--color-primary);
+}
