@@ -211,7 +211,9 @@ The provisional defaults in [issue #4](https://github.com/bmshin02/homebase/issu
 ### 10.1 Done
 
 - **Phase 0, setup:** Next.js 16 + TypeScript + Tailwind v4 + shadcn/ui, design tokens, Supabase client helpers, Vercel deploy (https://homebase-students.vercel.app). Creating the Supabase project and its env vars moves to P3.
-- **Phase 1, marketing pages:** landing, how it works, become a host, FAQ.
+- **Phase 1, marketing pages:** landing, how it works, become a host, FAQ, plus About, Help, Privacy, Terms and Trust & Safety.
+- **Demo engine (P1 + P2, Track B):** types and `useDemo()`, seed data, pricing, calculator, matching, booking state machine with separate homeowner and student signatures, 40/60 payouts, demo store, guided script, time controls, issues and refunds, boxes, notifications, AI estimator route.
+- **Demo UI (Track A):** Try Demo (role picker, guided steps, demo banner), Find Storage, listing detail and booking, host earnings calculator, first portal pages.
 
 ### 10.2 Priorities (from the blueprint)
 
@@ -219,7 +221,7 @@ Demonstrate the mechanism convincingly before investing in production integratio
 
 - **P1 · Essential:** homepage, both demo roles, calculator, sample matches, simulated booking/payment, dashboards, 40/60 payout visual.
 - **P2 · Differentiation:** barcode simulation, photos, time controls, interactive map, countdowns, ads, synchronized role switching, AI estimator.
-- **P3 · Production:** real verification, payment integration, legal contracts, scanning, insurance, secure messaging, full admin tools.
+- **P3 · Production (on hold):** real verification, payment integration, legal contracts, scanning, insurance, secure messaging, full admin tools. The team decided on 2026-12-05 that HomeBase stays a demo-only mockup for now: no Supabase, real auth or Stripe until that changes.
 
 ### 10.3 Work split: two tracks
 
