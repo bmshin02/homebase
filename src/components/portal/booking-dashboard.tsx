@@ -1,85 +1,247 @@
 "use client";
 
 import Link from "next/link";
-import { Countdown, EmptyState, PageHeader, StatCard, StatusBadge, getTab } from "@/components/portal";
-import { BookingAgreement, BookingPrice } from "@/components/site/listing-detail";
+import { CalendarCheckIcon, CoinsIcon, HourglassIcon, PackageIcon, WarehouseIcon } from "lucide-react";
+import { Countdown, EmptyState, InfoCard, PageHeader, StatCard, StatusBadge, getTab } from "@/components/portal";
+import { BookingPrice } from "@/components/site/listing-detail";
 import { PayoutTimeline } from "@/components/site/payout-timeline";
-import { buttonVariants } from "@/components/ui/button";
-import { formatCents, useDemo, type Role } from "@/lib/demo";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { formatCents, formatDemoDate, useDemo, type ActionItem, type Role } from "@/lib/demo";
+import {
+  BoxStatusCounts,
+  CardLink,
+  DetailList,
+  ElapsedBar,
+  SponsoredOfferCard,
+  contractStatus,
+  dateRange,
+  itemsSummary,
+  movingLabel,
+} from "./booking-bits";
 
 export function BookingOverview({ role }: { role: Role }) {
-  const { state, selectors, actions } = useDemo();
-  const tab = getTab(role, "");
-  const student = selectors.studentOverview();
-  const host = selectors.homeownerOverview();
-  const isStudent = role === "student";
-  const active = student.activeBooking;
-  const tasks = isStudent ? student.nextActions : host.tasks;
-  const requests = isStudent ? [] : host.pendingRequests;
+  return role === "student" ? <StudentOverview /> : <HomeownerOverview />;
+}
+
+function StudentOverview() {
+  const { state, selectors } = useDemo();
+  const tab = getTab("student", "");
+  const overview = selectors.studentOverview();
+  const booking = overview.activeBooking;
+  const listing = overview.activeListing;
+  const offers = selectors.offers("student_overview");
+  const host = booking ? state.people.concat(state.homeowner).find((p) => p.id === booking.hostId) : undefined;
 
   return (
     <>
       <PageHeader title={tab.label} description={tab.description} />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        {isStudent ? (
-          <>
-            <StatCard label="Active bookings" value={student.activeBookings} />
-            <StatCard label="Stored boxes" value={student.storedBoxes} />
-            <StatCard label="Storage time elapsed" value={active ? `${student.percentElapsed}%` : "–"} />
-          </>
-        ) : (
-          <>
-            <StatCard label="Earnings" value={formatCents(host.earnings.total)} hint={`${formatCents(host.earnings.paid)} paid · ${formatCents(host.earnings.pending)} pending`} />
-            <StatCard label="Bookings" value={host.activeBookings} />
-            <StatCard label="Space occupied" value={`${host.occupancyPct}%`} />
-          </>
-        )}
+        <StatCard label="Active bookings" value={overview.activeBookings} icon={CalendarCheckIcon} />
+        <StatCard label="Stored boxes" value={overview.storedBoxes} icon={PackageIcon} />
+        <StatCard label="Storage time elapsed" value={booking ? `${overview.percentElapsed}%` : "–"} icon={HourglassIcon} />
       </div>
-      {isStudent && active && (
-        <section className="mb-5 grid gap-3 rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-xl font-semibold">{student.activeListing?.title ?? "Active booking"}</h2>
-          <p>{active.id} · <StatusBadge status={active.status} /></p>
-          <BookingAgreement booking={active} />
-          <Link className="w-fit font-bold text-primary underline" href="/student/boxes">My Boxes</Link>
-        </section>
+
+      {overview.nextActions.length > 0 && (
+        <InfoCard title="Up next" tone="highlight" className="mb-6">
+          <ActionList items={overview.nextActions} now={state.now} />
+        </InfoCard>
       )}
-      {requests.map((request) => (
-        <section key={request.id} className="mb-5 grid gap-3 rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-xl font-semibold">New request · {request.id}</h2>
-          <p>{request.estimate.boxEquivalents} medium-box equivalents · {request.estimate.days} days</p>
-          <Countdown to={request.respondBy} now={state.now} label="Respond in" />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={buttonVariants()} onClick={() => actions.acceptRequest(request.id)}>Accept request</button>
-            <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => actions.declineRequest(request.id)}>Decline request</button>
-          </div>
-        </section>
-      ))}
-      {tasks.length > 0 && (
-        <section className="mb-5 rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-xl font-semibold">Upcoming actions</h2>
-          <ul className="mt-3 divide-y divide-border">
-            {tasks.map((task) => (
-              <li key={task.id} className="grid gap-1 py-2">
-                <Link className="w-fit font-bold text-primary underline" href={task.href === "/homeowner/requests" ? "/homeowner/bookings" : task.href === "/homeowner/check-ins" ? "/homeowner/inventory" : (task.href ?? `/${role}/bookings`)}>
-                  {task.title}
-                </Link>
-                {task.detail && <p className="text-sm">{task.detail}</p>}
-                {task.dueAt && <Countdown to={task.dueAt} now={state.now} />}
-              </li>
+
+      {booking ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <InfoCard
+            title={listing?.title ?? "Active booking"}
+            description={`${booking.id}${listing ? ` · ${listing.neighborhood}` : ""}${host ? ` · Host ${host.firstName}` : ""}`}
+            action={<StatusBadge status={booking.status} />}
+          >
+            <div className="grid gap-5">
+              <ElapsedBar pct={overview.percentElapsed} />
+              <DetailList
+                rows={[
+                  ["Dates", dateRange(booking)],
+                  ["Storing", itemsSummary(booking)],
+                  ["Moving", movingLabel(state, booking)],
+                  ["Contract", contractStatus(booking)],
+                  ["Paid", booking.paidAt ? `${formatCents(booking.price.total)} · held by HomeBase until the stay is done` : "Not yet"],
+                ]}
+              />
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                <CardLink href="/student/bookings">Booking and contract</CardLink>
+                <CardLink href="/student/payments">Receipt</CardLink>
+                <CardLink href="/student/moving">Moving</CardLink>
+              </div>
+            </div>
+          </InfoCard>
+          <div className="grid content-start gap-6">
+            <InfoCard title="My boxes" action={<CardLink href="/student/boxes">Open</CardLink>}>
+              {booking.boxes.length > 0 ? (
+                <BoxStatusCounts boxes={booking.boxes} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Box labels are created when you pay.</p>
+              )}
+            </InfoCard>
+            {offers.map((offer) => (
+              <SponsoredOfferCard key={offer.id} offer={offer} />
             ))}
-          </ul>
-        </section>
-      )}
-      {!isStudent && (host.activeBookings > 0 || host.earnings.total > 0) && (
-        <div className="flex flex-wrap gap-3">
-          <Link href="/homeowner/inventory" className={buttonVariants({ variant: "outline" })}>Open inventory</Link>
-          <Link href="/homeowner/earnings" className={buttonVariants({ variant: "outline" })}>View earnings</Link>
+          </div>
         </div>
-      )}
-      {tasks.length === 0 && !active && (isStudent || host.earnings.total === 0) && (
-        <EmptyState title={tab.empty.title} body={tab.empty.body} action={tab.empty.action} />
+      ) : (
+        <>
+          {overview.nextActions.length === 0 && (
+            <EmptyState title={tab.empty.title} body={tab.empty.body} action={tab.empty.action} />
+          )}
+          {offers.length > 0 && (
+            <div className="mt-6 grid gap-6 md:grid-cols-2">
+              {offers.map((offer) => (
+                <SponsoredOfferCard key={offer.id} offer={offer} />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </>
+  );
+}
+
+function HomeownerOverview() {
+  const { state, selectors, actions } = useDemo();
+  const tab = getTab("homeowner", "");
+  const overview = selectors.homeownerOverview();
+  const hostBookings = state.bookings.filter((b) => b.hostId === state.homeowner.id);
+  const checkIns = hostBookings.filter((b) => b.status === "moved_in");
+  const stored = hostBookings.filter((b) => b.boxes.some((box) => box.status === "stored"));
+  const studentName = (id: string) => state.people.concat(state.student).find((p) => p.id === id)?.firstName ?? "A student";
+  const nextPayout = hostBookings
+    .flatMap((b) => b.payouts.filter((p) => p.status === "held").map((p) => ({ booking: b, payout: p })))
+    .sort((a, b) => a.booking.midpointAt.localeCompare(b.booking.midpointAt))[0];
+  // Requests and check-ins have their own cards above.
+  const tasks = overview.tasks.filter((t) => !t.title.startsWith("Respond to request") && !t.title.startsWith("Required check-in"));
+
+  return (
+    <>
+      <PageHeader title={tab.label} description={tab.description} />
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Earnings"
+          value={formatCents(overview.earnings.total)}
+          hint={`${formatCents(overview.earnings.paid)} paid · ${formatCents(overview.earnings.pending)} pending`}
+          icon={CoinsIcon}
+        />
+        <StatCard label="Active bookings" value={overview.activeBookings} icon={CalendarCheckIcon} />
+        <StatCard label="Space occupied" value={`${overview.occupancyPct}%`} icon={WarehouseIcon} />
+      </div>
+
+      <div className="grid gap-6">
+        {overview.pendingRequests.map((request) => {
+          const listing = selectors.listingById(request.listingId);
+          return (
+            <InfoCard
+              key={request.id}
+              tone="highlight"
+              title={`New request from ${studentName(request.studentId)}`}
+              description={`${request.id} · ${listing?.title ?? "Your space"}`}
+              action={<Countdown to={request.respondBy} now={state.now} label="Respond in" />}
+            >
+              <DetailList
+                rows={[
+                  ["Storing", itemsSummary(request)],
+                  ["Dates", `${dateRange(request)} · ${request.estimate.days} days`],
+                  ["Space needed", `${request.estimate.boxEquivalents} medium-box equivalents (${request.estimate.requiredCuFt} cu ft)`],
+                  ["You earn", formatCents(request.price.hostPayout)],
+                ]}
+              />
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Button onClick={() => actions.acceptRequest(request.id)}>Accept request</Button>
+                <Button variant="outline" onClick={() => actions.declineRequest(request.id)}>
+                  Decline
+                </Button>
+                <Link href="/homeowner/bookings" className={buttonVariants({ variant: "ghost" })}>
+                  View details
+                </Link>
+              </div>
+            </InfoCard>
+          );
+        })}
+
+        {checkIns.map((booking) => (
+          <InfoCard
+            key={booking.id}
+            title={`Midpoint check-in · ${booking.id}`}
+            description="Scan each box and add a photo to release 40% of your payout."
+            action={<Countdown to={booking.checkInDueAt} now={state.now} label="Due in" />}
+          >
+            <Link href="/homeowner/inventory" className={buttonVariants()}>
+              Start check-in
+            </Link>
+          </InfoCard>
+        ))}
+
+        {tasks.length > 0 && (
+          <InfoCard title="Upcoming actions">
+            <ActionList items={tasks} now={state.now} />
+          </InfoCard>
+        )}
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <InfoCard title="Inventory" action={<CardLink href="/homeowner/inventory">Open</CardLink>}>
+            {stored.length > 0 ? (
+              <ul className="grid gap-3">
+                {stored.map((b) => (
+                  <li key={b.id} className="grid gap-2">
+                    <p className="text-sm font-bold text-ink">
+                      {b.id} · {studentName(b.studentId)} · {selectors.listingById(b.listingId)?.title}
+                    </p>
+                    <BoxStatusCounts boxes={b.boxes} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No boxes stored right now.</p>
+            )}
+          </InfoCard>
+          <InfoCard title="Earnings" action={<CardLink href="/homeowner/earnings">Open</CardLink>}>
+            <DetailList
+              rows={[
+                ["Paid out", formatCents(overview.earnings.paid)],
+                ["Held by HomeBase", formatCents(overview.earnings.pending)],
+                [
+                  "Next payout",
+                  nextPayout
+                    ? `${formatCents(nextPayout.payout.amount)} (${nextPayout.payout.pct}%) · ${nextPayout.booking.id} after ${nextPayout.payout.milestone === "midpoint" ? "the midpoint check-in" : "retrieval"}`
+                    : "None scheduled",
+                ],
+              ]}
+            />
+          </InfoCard>
+        </div>
+
+        {hostBookings.length === 0 && overview.pendingRequests.length === 0 && (
+          <EmptyState title={tab.empty.title} body={tab.empty.body} action={tab.empty.action} />
+        )}
+      </div>
+    </>
+  );
+}
+
+function ActionList({ items, now }: { items: ActionItem[]; now: string }) {
+  return (
+    <ul className="divide-y divide-border">
+      {items.map((item) => (
+        <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
+          <div>
+            {item.href ? (
+              <Link href={item.href} className="font-bold text-primary underline-offset-4 hover:underline">
+                {item.title}
+              </Link>
+            ) : (
+              <p className="font-bold text-ink">{item.title}</p>
+            )}
+            {item.detail && <p className="text-sm text-muted-foreground">{item.detail}</p>}
+          </div>
+          {item.dueAt && <Countdown to={item.dueAt} now={now} />}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -121,6 +283,28 @@ export function BookingMoney({ role }: { role: Role }) {
           );
         })}
       </div>
+      {!isStudent && bookings.length > 0 && (
+        <InfoCard title="Payout history" className="mt-5">
+          {bookings.some((b) => b.payouts.some((p) => p.status === "released")) ? (
+            <ul className="divide-y divide-border">
+              {bookings
+                .flatMap((b) => b.payouts.filter((p) => p.status === "released").map((p) => ({ b, p })))
+                .sort((x, y) => (y.p.releasedAt ?? "").localeCompare(x.p.releasedAt ?? ""))
+                .map(({ b, p }) => (
+                  <li key={`${b.id}-${p.milestone}`} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
+                    <span>
+                      <span className="font-bold text-ink">{formatCents(p.amount)}</span> · {b.id} · {p.pct}%{" "}
+                      {p.milestone === "midpoint" ? "after midpoint check-in" : "after retrieval"}
+                    </span>
+                    <span className="text-muted-foreground">{p.releasedAt ? formatDemoDate(p.releasedAt, { withYear: true }) : ""}</span>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Nothing paid out yet. 40% is released after the midpoint check-in.</p>
+          )}
+        </InfoCard>
+      )}
       {isStudent && bookings.length > 0 && (
         <section className="mt-5 rounded-2xl border border-border bg-card p-5">
           <h2 className="text-xl font-semibold">Refunds</h2>

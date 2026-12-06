@@ -5,7 +5,27 @@ import { PageHeader } from "@/components/portal/page-header";
 import { StatusBadge } from "@/components/portal/status-badge";
 import { AgreementSignature, BookingAgreement } from "@/components/site/listing-detail";
 import { buttonVariants } from "@/components/ui/button";
-import { formatCents, useDemo, type Role } from "@/lib/demo";
+import { formatCents, formatDemoDate, useDemo, type Role, type TimelineEventType } from "@/lib/demo";
+import { dateRange, itemsSummary } from "./booking-bits";
+
+const EVENT_LABEL: Partial<Record<TimelineEventType, string>> = {
+  request: "Requested",
+  accept: "Accepted",
+  decline: "Declined",
+  sign: "Signed",
+  pay: "Paid",
+  move_in: "Moved in",
+  check_in: "Midpoint check-in",
+  schedule_retrieval: "Retrieval scheduled",
+  retrieve: "Retrieved",
+  close_dispute_window: "Dispute window closed",
+  cancel: "Cancelled",
+  payout_released: "Payout released",
+  box_scanned: "Box scanned",
+  evidence_added: "Photo added",
+  incident_opened: "Issue reported",
+  incident_resolved: "Issue resolved",
+};
 
 export function BookingList({ role }: { role: Role }) {
   const { state, actions, selectors } = useDemo();
@@ -30,13 +50,28 @@ export function BookingList({ role }: { role: Role }) {
                 <h2 className="text-xl font-semibold">{selectors.listingById(booking.listingId)?.title ?? "Storage space"}</h2>
                 <StatusBadge status={booking.status} />
               </div>
-              <p className="text-sm">{booking.id} · {booking.startDate} to {booking.endDate} · {formatCents(isStudent ? booking.price.total : booking.price.hostPayout)}</p>
+              <p className="text-sm text-muted-foreground">
+                {booking.id} · {dateRange(booking)} · {itemsSummary(booking)} ·{" "}
+                <span className="font-bold text-ink">{isStudent ? `${formatCents(booking.price.total)} total` : `${formatCents(booking.price.hostPayout)} to you`}</span>
+              </p>
               {booking.acceptedAt && (
                 <details>
                   <summary className="mb-2 w-fit cursor-pointer font-bold text-primary">Storage agreement</summary>
                   <BookingAgreement booking={booking} />
                 </details>
               )}
+              <details>
+                <summary className="w-fit cursor-pointer font-bold text-primary">History</summary>
+                <ol className="mt-2 grid gap-1.5 border-l-2 border-primary-tint pl-4 text-sm">
+                  {booking.timeline.map((event) => (
+                    <li key={event.id}>
+                      <span className="font-semibold text-ink">{EVENT_LABEL[event.type] ?? event.type}</span>
+                      {event.note ? ` · ${event.note}` : ""}{" "}
+                      <span className="text-muted-foreground">· {formatDemoDate(event.at)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
               {!isStudent && (booking.status === "accepted" || booking.status === "signed") && !booking.hostSignedBy && (
                 <section className="grid gap-2">
                   <h3 className="font-bold">Sign as homeowner</h3>
