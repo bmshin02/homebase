@@ -41,7 +41,7 @@ actions.acceptRequest(booking.id);
 | `setNeeds(patch)` | Update boxes, items, dates, moving method, filters |
 | `requestBooking(listingId)` → id | Student requests a listing; becomes the active booking |
 | `acceptRequest(id)` / `declineRequest(id)` | Host responds |
-| `signContract(id, name)` | Typed-name signature |
+| `signContract(id, name, role?)` | Records a separate typed signature for the specified role (student by default). Both signatures are required before payment. |
 | `pay(id)` | Simulated payment; creates barcoded boxes and holds the money |
 | `scanBox(boxId, stage)` / `addEvidence(boxId, photo)` | Inventory scans and photos |
 | `submitCheckIn(id)` | Midpoint check-in; releases the 40% |

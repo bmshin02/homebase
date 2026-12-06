@@ -25,7 +25,7 @@ function createHarness() {
     },
     acceptRequest: (bookingId) => apply({ type: "acceptRequest", bookingId }),
     declineRequest: (bookingId) => apply({ type: "declineRequest", bookingId }),
-    signContract: (bookingId, signerName) => apply({ type: "signContract", bookingId, signerName }),
+    signContract: (bookingId, signerName, signerRole) => apply({ type: "signContract", bookingId, signerName, signerRole }),
     pay: (bookingId) => apply({ type: "pay", bookingId }),
     scanBox: (boxId, stage) => apply({ type: "scanBox", boxId, stage }),
     addEvidence: (boxId, photo) => apply({ type: "addEvidence", boxId, photo }),

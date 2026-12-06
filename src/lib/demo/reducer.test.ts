@@ -25,6 +25,7 @@ const ALL_STEPS: DemoAction[] = [
   NEEDS,
   REQUEST,
   { type: "acceptRequest", bookingId: "HB-102" },
+  { type: "signContract", bookingId: "HB-102", signerName: "Maria", signerRole: "homeowner" },
   { type: "signContract", bookingId: "HB-102", signerName: "Alex" },
   { type: "pay", bookingId: "HB-102" },
   { type: "scanBox", boxId: "HB-102-01", stage: "move_in" },
@@ -72,6 +73,9 @@ describe("demoReducer: happy path", () => {
     s = run([{ type: "acceptRequest", bookingId: "HB-102" }], s);
     expect(booking(s).status).toBe("accepted");
     s = run([{ type: "signContract", bookingId: "HB-102", signerName: "Alex" }], s);
+    expect(booking(s).status).toBe("accepted");
+    expect(run([{ type: "pay", bookingId: "HB-102" }], s)).toBe(s);
+    s = run([{ type: "signContract", bookingId: "HB-102", signerName: "Maria", signerRole: "homeowner" }], s);
     expect(booking(s)).toMatchObject({ status: "signed", signedBy: "Alex" });
 
     s = run([{ type: "pay", bookingId: "HB-102" }], s);
@@ -141,6 +145,7 @@ describe("demoReducer: happy path", () => {
       NEEDS,
       REQUEST,
       { type: "acceptRequest", bookingId: "HB-102" },
+      { type: "signContract", bookingId: "HB-102", signerName: "Maria", signerRole: "homeowner" },
       { type: "signContract", bookingId: "HB-102", signerName: "Alex" },
       { type: "advanceTo", milestone: "midpoint" },
     ]);
@@ -167,6 +172,7 @@ describe("demoReducer: happy path", () => {
       NEEDS,
       REQUEST,
       { type: "acceptRequest", bookingId: "HB-102" },
+      { type: "signContract", bookingId: "HB-102", signerName: "Maria", signerRole: "homeowner" },
       { type: "signContract", bookingId: "HB-102", signerName: "Alex" },
       { type: "pay", bookingId: "HB-102" },
     ]);

@@ -40,7 +40,7 @@ export function RolePicker() {
         const steps = selectors.steps(role);
         const { done, total } = guideProgress(steps, state);
         return (
-          <section key={role} className="flex flex-col rounded-xl border border-border bg-card p-6 sm:p-8">
+          <section id={`${role}-demo`} key={role} className="flex scroll-mt-6 flex-col rounded-xl border border-border bg-card p-6 sm:p-8">
             <span className="flex size-12 items-center justify-center rounded-full bg-primary-tint text-primary">
               <Icon className="size-6" strokeWidth={1.75} aria-hidden="true" />
             </span>

@@ -100,7 +100,7 @@ function createActions(store: DemoStore): DemoActions {
     },
     acceptRequest: (bookingId) => dispatch({ type: "acceptRequest", bookingId }),
     declineRequest: (bookingId) => dispatch({ type: "declineRequest", bookingId }),
-    signContract: (bookingId, signerName) => dispatch({ type: "signContract", bookingId, signerName }),
+    signContract: (bookingId, signerName, signerRole) => dispatch({ type: "signContract", bookingId, signerName, signerRole }),
     pay: (bookingId) => dispatch({ type: "pay", bookingId }),
     scanBox: (boxId, stage) => dispatch({ type: "scanBox", boxId, stage }),
     addEvidence: (boxId, photo) => dispatch({ type: "addEvidence", boxId, photo }),

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 type Milestone = {
   amount: number;
   status: "held" | "released";
-  date: string;
+  date?: string;
 };
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -40,7 +40,7 @@ export function PayoutTimeline({
           <li key={label}>
             <p className="font-bold">{label} · {percent}%</p>
             <p className="text-sm text-muted-foreground">
-              {dollars.format(amount)} · <time dateTime={date}>{dates.format(new Date(date))}</time>
+              {dollars.format(amount)}{date && <> · <time dateTime={date}>{dates.format(new Date(date))}</time></>}
             </p>
             <p className={cn("mt-1 text-sm font-bold", status === "released" ? "text-primary" : "text-muted-foreground")}>
               {status === "released" ? "Released" : "Held"}
