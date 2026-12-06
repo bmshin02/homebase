@@ -156,3 +156,19 @@
     cursor: pointer;
   }
 }
+
+/* Printable box labels (My boxes → Print labels): print only the label sheet. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+  .print-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}

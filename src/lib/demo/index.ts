@@ -7,6 +7,6 @@ export { formatCents } from "./engine/money";
 export { estimateSpace, sizeCategoryLabel } from "./engine/calculator";
 export { estimateHostEarnings } from "./engine/pricing";
 export { formatCountdown, formatDemoDate, isOverdue } from "./engine/time";
-export { boxKindLabel, boxLabelText, parseBarcode, scanProgress } from "./engine/boxes";
+export { EVIDENCE_PHOTOS, barcodeFor, boxKindLabel, boxLabelText, parseBarcode, scanError, scanProgress } from "./engine/boxes";
 export { MOVING_OPTIONS, COMMISSION_RATE, PAYOUT_SPLIT, DEMO_ACCOUNTS } from "./config";
 export { findDemoAccount } from "./engine/accounts";
