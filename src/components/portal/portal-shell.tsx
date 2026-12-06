@@ -8,6 +8,7 @@ import type { Role } from "@/lib/demo";
 import { Logo } from "@/components/brand/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AccountMenu } from "./account-menu";
 import { PORTALS, isTabActive, tabHref, type PortalConfig } from "./nav";
 
 /**
@@ -56,14 +57,7 @@ export function PortalShell({
             >
               <BellIcon className="size-5" strokeWidth={1.75} />
             </button>
-            <Link
-              href={`${portal.basePath}/help`}
-              onClick={() => setMenuOpen(false)}
-              className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground transition-colors hover:bg-primary-pressed focus-visible:ring-3 focus-visible:ring-primary-tint focus-visible:outline-none"
-              aria-label="Profile and settings"
-            >
-              {portal.role === "student" ? "S" : "H"}
-            </Link>
+            <AccountMenu role={portal.role} onNavigate={() => setMenuOpen(false)} />
           </div>
         </div>
 

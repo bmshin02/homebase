@@ -92,6 +92,8 @@ function createActions(store: DemoStore): DemoActions {
   const { dispatch, getState } = store;
   return {
     setRole: (role) => dispatch({ type: "setRole", role }),
+    signIn: (role) => dispatch({ type: "signIn", role }),
+    signOut: () => dispatch({ type: "signOut" }),
     setNeeds: (patch) => dispatch({ type: "setNeeds", patch }),
     requestBooking: (listingId) => {
       const id = nextBookingId(getState().bookings);

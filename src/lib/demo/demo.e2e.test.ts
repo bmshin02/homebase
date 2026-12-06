@@ -17,6 +17,8 @@ function createHarness() {
   };
   const actions: DemoActions = {
     setRole: (role) => apply({ type: "setRole", role }),
+    signIn: (role) => apply({ type: "signIn", role }),
+    signOut: () => apply({ type: "signOut" }),
     setNeeds: (patch) => apply({ type: "setNeeds", patch }),
     requestBooking: (listingId) => {
       const before = state.activeBookingId;

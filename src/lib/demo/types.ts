@@ -330,9 +330,17 @@ export type DemoMilestone =
   | "retrieval"
   | "final_payout";
 
+/** A demo sign-in (no real auth): one per role, for the demo student and the demo homeowner. */
+export interface DemoAccount {
+  role: Role;
+  email: string; // fictional, on a made-up domain
+  password: string; // shown on the sign-in page; not a secret
+}
+
 export interface DemoState {
   version: number; // bump when the shape changes so old saved state is discarded
   role: Role;
+  signedIn: boolean; // demo sign-in; the account is the demo student or homeowner for `role`
   now: ISODateTime; // simulated clock
   campus: Campus;
   student: Person; // the demo student
@@ -367,6 +375,9 @@ export interface ListingDraft {
 
 export interface DemoActions {
   setRole(role: Role): void;
+  /** Demo sign-in as the student or homeowner account; also sets the role. Check credentials with findDemoAccount. */
+  signIn(role: Role): void;
+  signOut(): void;
   setNeeds(patch: Partial<StorageNeeds>): void;
   /** Creates a booking for the demo student and makes it the active booking. Returns its id. */
   requestBooking(listingId: string): string;
@@ -390,7 +401,7 @@ export interface DemoActions {
   setListingActive(listingId: string, active: boolean): void;
   sendMessage(threadId: string, body: string): void;
   markNotificationsRead(role: Role): void;
-  /** Restores the original sample state. */
+  /** Restores the original sample state. Keeps you signed in. */
   reset(): void;
 }
 
@@ -474,6 +485,8 @@ export interface DemoStep {
 }
 
 export interface DemoSelectors {
+  /** The demo account for `role` (default: the current role) with its persona. */
+  account(role?: Role): DemoAccount & { person: Person };
   matches(): Match[];
   listingById(id: string): Listing | undefined;
   bookingById(id: string): Booking | undefined;

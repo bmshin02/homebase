@@ -21,6 +21,7 @@ const REQUEST: DemoAction = { type: "requestBooking", listingId: "oakwood-garage
 
 /** Every action type, with arguments that make sense after REQUEST. */
 const ALL_STEPS: DemoAction[] = [
+  { type: "signIn", role: "student" },
   { type: "setRole", role: "homeowner" },
   NEEDS,
   REQUEST,
@@ -205,11 +206,11 @@ describe("demoReducer: shared state", () => {
     expect(switched).toEqual(s);
   });
 
-  it("reset returns the seed state after any step", () => {
+  it("reset returns the seed state after any step, keeping the role and sign-in", () => {
     let s = createSeedState();
     for (const action of ALL_STEPS) {
       s = demoReducer(s, action);
-      expect(demoReducer(s, { type: "reset" })).toEqual(createSeedState());
+      expect(demoReducer(s, { type: "reset" })).toEqual({ ...createSeedState(), role: s.role, signedIn: s.signedIn });
     }
   });
 

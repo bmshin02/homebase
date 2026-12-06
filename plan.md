@@ -106,6 +106,8 @@ HomeBase earns a **commission** on each booking (shown as its own line at checko
 
 A two-to-three-minute guided experience with sample data and no real payment. Both roles act on **one shared simulated booking**, so switching roles never loses state.
 
+**Demo accounts** ([#75](https://github.com/bmshin02/homebase/issues/75)): Sign In opens `/sign-in`, where visitors sign in as Alex (student, `alex@homebase.demo`) or Maria (homeowner, `maria@homebase.demo`), password `homebase`, by form or one click. Credentials are checked in the browser against `DEMO_ACCOUNTS` in `src/lib/demo/config.ts`; nothing is sent anywhere. Starting Try Demo signs in as that side. The portal top bar has an account menu (switch account, sign out); once signed in, the header's Sign In becomes My portal.
+
 | Step | Student | Homeowner |
 |---|---|---|
 | 01 | Set number and size of boxes, dates and duration | Set available capacity and sample rate; see estimated earnings |

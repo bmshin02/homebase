@@ -7,6 +7,8 @@ import { MenuIcon, XIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useDemo } from "@/lib/demo";
+import { portalHome } from "@/components/demo/progress";
 
 const NAV = [
   { href: "/find-storage", label: "Find Storage" },
@@ -14,12 +16,17 @@ const NAV = [
   { href: "/how-it-works", label: "How It Works" },
   { href: "/trust-safety", label: "Trust & Safety" },
   { href: "/demo", label: "Try Demo" },
-  { href: "/demo", label: "Sign In" },
 ] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { state } = useDemo();
+  // Demo sign-in (issue #75): Sign In until signed in, then a link to that account's portal.
+  const nav = [
+    ...NAV,
+    state.signedIn ? { href: portalHome(state.role), label: "My portal" } : { href: "/sign-in", label: "Sign In" },
+  ];
 
   return (
     <header className="border-b border-border bg-background">
@@ -29,8 +36,8 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {NAV.map((item) => {
-            const active = pathname === item.href && item.label !== "Sign In";
+          {nav.map((item) => {
+            const active = pathname === item.href;
             return (
               <Link
                 key={item.label}
@@ -66,11 +73,11 @@ export function SiteHeader() {
           className="border-t border-border px-4 pt-2 pb-4 lg:hidden"
         >
           <ul className="flex flex-col">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <li key={item.label}>
                 <Link
                   href={item.href}
-                  aria-current={pathname === item.href && item.label !== "Sign In" ? "page" : undefined}
+                  aria-current={pathname === item.href ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   className="flex min-h-12 items-center rounded-xl px-3 text-base font-bold text-ink hover:bg-primary-tint aria-[current=page]:text-primary"
                 >
