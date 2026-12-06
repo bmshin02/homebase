@@ -83,21 +83,21 @@ export function HostCalendar() {
             </div>
           }
         >
-          <div role="grid" aria-label="Calendar" className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border">
+          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border">
             {WEEKDAYS.map((d) => (
-              <div key={d} role="columnheader" className="bg-card py-2 text-center text-xs font-bold text-muted-foreground">
+              <div key={d} aria-hidden="true" className="bg-card py-2 text-center text-xs font-bold text-muted-foreground">
                 {d}
               </div>
             ))}
             {cells.map((day, i) => {
-              if (!day) return <div key={`blank-${i}`} className="bg-surface-sunk/50" />;
+              if (!day) return <div key={`blank-${i}`} aria-hidden="true" className="bg-surface-sunk/50" />;
               const stays = bookings.filter((b) => b.startDate <= day && day <= b.endDate);
               const dayEvents = events.filter((e) => e.at.slice(0, 10) === day);
               return (
                 <div
                   key={day}
-                  role="gridcell"
-                  aria-label={`${day}${dayEvents.length ? `: ${dayEvents.map((e) => `${KIND[e.kind].label} ${e.booking.id}`).join(", ")}` : ""}`}
+                  role="group"
+                  aria-label={`${formatDemoDate(day, { withYear: true })}${available(day) ? "" : ", not available"}${dayEvents.length ? `: ${dayEvents.map((e) => `${KIND[e.kind].label} ${e.booking.id}`).join(", ")}` : ""}`}
                   className={cn("flex min-h-20 flex-col gap-1 p-1.5 sm:min-h-24", available(day) ? "bg-card" : "bg-surface-sunk")}
                 >
                   <span

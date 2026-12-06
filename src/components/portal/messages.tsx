@@ -67,7 +67,7 @@ function Conversation({ role, thread, onBack }: { role: Role; thread: Thread; on
   const { state, actions, selectors } = useDemo();
   const messages = selectors.messages(thread.id);
   const [draft, setDraft] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
@@ -118,7 +118,7 @@ function Conversation({ role, thread, onBack }: { role: Role; thread: Thread; on
             </li>
           );
         })}
-        <div ref={endRef} />
+        <li ref={endRef} aria-hidden="true" />
       </ol>
       <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
         <label htmlFor={`compose-${thread.id}`} className="sr-only">

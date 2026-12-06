@@ -32,7 +32,7 @@ colors:
   sketch: "#0064A4"           # 2px hand-drawn outline on illustrated elements
 
   # Semantic
-  success: "#2E7D4F"
+  success: "#2B7649"
   success-tint: "#E1F2E7"
   warning: "#9A5B00"
   warning-tint: "#FFF0D6"
@@ -136,7 +136,7 @@ Three ideas carry every screen:
 | `ink` | #14324A | Body text |
 | `muted` | #5E6B76 | Secondary text, meta lines |
 | `hairline` / `hairline-strong` | #E8DFCF / #CFC3AE | Borders (warm beige, never cool gray) |
-| `success` / `warning` / `error` | #2E7D4F / #9A5B00 / #C2362B | Status text and icons, each with a matching `-tint` background |
+| `success` / `warning` / `error` | #2B7649 / #9A5B00 / #C2362B | Status text and icons, each with a matching `-tint` background |
 
 ### Contrast rules (checked, WCAG 2.1)
 - `primary` on `canvas`: 5.9:1. On white: 6.3:1. White on `primary`: 6.3:1. All fine for body text.

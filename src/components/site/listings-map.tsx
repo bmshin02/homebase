@@ -16,7 +16,7 @@ const pinLabel = (cents: number) => `$${Math.round(cents / 100).toLocaleString("
  * (next/dynamic with ssr: false). One price pin per match on its approximate location,
  * with a soft circle so it never reads as an exact address. Hovering a pin highlights the
  * card and vice versa; clicking a pin calls onSelect. The list next to it is the keyboard
- * and screen-reader alternative, so the map itself is hidden from assistive tech.
+ * and screen-reader path; pins are skipped by Tab, the zoom buttons stay usable.
  */
 export default function ListingsMap({
   campus,
@@ -124,7 +124,7 @@ export default function ListingsMap({
         <span className="font-bold">Approximate locations near {campus.name}.</span>{" "}
         <span className="text-muted-foreground">Exact addresses are shared after booking.</span>
       </figcaption>
-      <div ref={el} className="h-80 w-full bg-primary-tint lg:h-[28rem]" aria-hidden="true" />
+      <div ref={el} role="region" aria-label="Map of approximate listing locations. The list of spaces has the same information." className="h-80 w-full bg-primary-tint lg:h-[28rem]" />
     </figure>
   );
 }
