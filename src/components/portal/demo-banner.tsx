@@ -89,7 +89,7 @@ export function DemoBanner({ role }: { role: Role }) {
   return (
     <section aria-label="Demo controls" className="mb-6 rounded-md bg-primary-tint text-sm text-primary-pressed">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <p className="flex min-w-0 flex-1 items-start gap-2.5">
+        <p className="flex min-w-48 flex-1 items-start gap-2.5">
           <InfoIcon className="mt-0.5 size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>
             <span className="font-extrabold">Demo mode, sample data.</span>{" "}

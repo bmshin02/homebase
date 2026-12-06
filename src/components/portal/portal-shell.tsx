@@ -3,12 +3,13 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BellIcon, MenuIcon, XIcon } from "lucide-react";
+import { MenuIcon, XIcon } from "lucide-react";
 import type { Role } from "@/lib/demo";
 import { Logo } from "@/components/brand/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
+import { NotificationsMenu } from "./notifications-menu";
 import { PORTALS, isTabActive, tabHref, type PortalConfig } from "./nav";
 
 /**
@@ -49,14 +50,7 @@ export function PortalShell({
           </Link>
 
           <div className="ml-auto flex items-center gap-1">
-            {/* Notifications dropdown lands in #35. */}
-            <button
-              type="button"
-              className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-              aria-label="Notifications"
-            >
-              <BellIcon className="size-5" strokeWidth={1.75} />
-            </button>
+            <NotificationsMenu role={portal.role} />
             <AccountMenu role={portal.role} onNavigate={() => setMenuOpen(false)} />
           </div>
         </div>

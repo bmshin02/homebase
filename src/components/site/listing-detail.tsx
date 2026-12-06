@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader, StatusBadge } from "@/components/portal";
+import { SponsoredOfferCard } from "@/components/portal/booking-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCents, useDemo, type Booking, type DemoActions, type MovingMethod, type PriceBreakdown } from "@/lib/demo";
 
@@ -51,6 +52,7 @@ export function AgreementSignature({ label, onSign }: { label: string; onSign(na
 }
 
 function Checkout({ booking, actions, portalHost }: { booking: Booking; actions: DemoActions; portalHost: boolean }) {
+  const { selectors } = useDemo();
   const awaitingSignatures = booking.status === "accepted" || (booking.status === "signed" && !booking.hostSignedBy);
 
   return (
@@ -99,6 +101,9 @@ function Checkout({ booking, actions, portalHost }: { booking: Booking; actions:
         <>
           <p role="status" className="font-bold text-primary">Demo payment confirmed.</p>
           <BookingAgreement booking={booking} />
+          {selectors.offers("booking_confirmation").map((offer) => (
+            <SponsoredOfferCard key={offer.id} offer={offer} />
+          ))}
           <Link href="/student/bookings" className={buttonVariants({ variant: "outline" })}>Open student bookings</Link>
         </>
       )}

@@ -1,7 +1,8 @@
-import { TabPlaceholder, tabMetadata } from "@/components/portal";
+import { tabMetadata } from "@/components/portal";
+import { MessagesTab } from "@/components/portal/messages";
 
 export const metadata = tabMetadata("student", "messages");
 
 export default function Page() {
-  return <TabPlaceholder role="student" slug="messages" />;
+  return <MessagesTab role="student" />;
 }
