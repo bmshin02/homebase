@@ -107,6 +107,7 @@ function createActions(store: DemoStore): DemoActions {
     scanBox: (boxId, stage) => dispatch({ type: "scanBox", boxId, stage }),
     addEvidence: (boxId, photo) => dispatch({ type: "addEvidence", boxId, photo }),
     submitCheckIn: (bookingId) => dispatch({ type: "submitCheckIn", bookingId }),
+    scheduleMoveIn: (bookingId, at) => dispatch({ type: "scheduleMoveIn", bookingId, at }),
     scheduleRetrieval: (bookingId, at) => dispatch({ type: "scheduleRetrieval", bookingId, at }),
     completeRetrieval: (bookingId) => dispatch({ type: "completeRetrieval", bookingId }),
     advanceTo: (milestone) => dispatch({ type: "advanceTo", milestone }),

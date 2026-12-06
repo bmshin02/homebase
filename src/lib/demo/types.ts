@@ -257,6 +257,7 @@ export interface Booking {
   hostSignedBy?: string;
   hostSignedAt?: ISODateTime;
   paidAt?: ISODateTime;
+  moveInAt?: ISODateTime; // drop-off appointment the student picked (#33)
   movedInAt?: ISODateTime;
   midpointAt: ISODateTime; // halfway between start and end
   checkInDueAt: ISODateTime; // midpoint + check-in window
@@ -388,6 +389,8 @@ export interface DemoActions {
   scanBox(boxId: string, stage: ScanStage): void;
   addEvidence(boxId: string, photo: string): void;
   submitCheckIn(bookingId: string): void;
+  /** Drop-off appointment: after acceptance and before move-in, between the start date and the midpoint. */
+  scheduleMoveIn(bookingId: string, at: ISODateTime): void;
   scheduleRetrieval(bookingId: string, at: ISODateTime): void;
   completeRetrieval(bookingId: string): void;
   /** Moves the clock and performs any missing steps on the active booking. */

@@ -34,7 +34,7 @@ import {
 } from "./engine/incidents";
 import { priceBooking } from "./engine/pricing";
 import { bookingThreadReply, supportReply, supportThreadId } from "./engine/support";
-import { nextScheduledStep, overdueReminders } from "./engine/time";
+import { formatDemoDate, nextScheduledStep, overdueReminders } from "./engine/time";
 import type {
   Booking,
   BookingEvent,
@@ -66,6 +66,7 @@ export type DemoAction =
   | { type: "scanBox"; boxId: string; stage: ScanStage }
   | { type: "addEvidence"; boxId: string; photo: string }
   | { type: "submitCheckIn"; bookingId: string }
+  | { type: "scheduleMoveIn"; bookingId: string; at: ISODateTime }
   | { type: "scheduleRetrieval"; bookingId: string; at: ISODateTime }
   | { type: "completeRetrieval"; bookingId: string }
   | { type: "advanceTo"; milestone: DemoMilestone }
@@ -106,6 +107,8 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       const next = applyEvent(state, action.bookingId, { type: "check_in" }, state.now);
       return next === state ? state : releaseIfAllowed(next, action.bookingId, "midpoint", state.now);
     }
+    case "scheduleMoveIn":
+      return scheduleMoveIn(state, action.bookingId, action.at);
     case "scheduleRetrieval":
       return applyEvent(state, action.bookingId, { type: "schedule_retrieval", at: action.at }, state.now);
     case "completeRetrieval":
@@ -395,6 +398,20 @@ function scanBox(state: DemoState, boxId: string, stage: ScanStage): DemoState {
   return next;
 }
 
+/** Sets the drop-off appointment (#33); ignored outside accepted–paid or the start–midpoint window. */
+function scheduleMoveIn(state: DemoState, bookingId: string, at: ISODateTime): DemoState {
+  const booking = findBooking(state, bookingId);
+  if (!booking || !["accepted", "signed", "paid"].includes(booking.status)) return state;
+  if (isBefore(at, startOfDay(booking.startDate)) || isBefore(booking.midpointAt, at)) return state;
+  const names = namesFor(state, booking);
+  return notify(replaceBooking(state, { ...booking, moveInAt: at }), state.now, {
+    role: "homeowner",
+    title: `Drop-off scheduled: ${booking.id}`,
+    body: `${names.student} will bring their things on ${formatDemoDate(at)}.`,
+    href: "/homeowner/calendar",
+  });
+}
+
 /** Adds a photo to a box as the current role (no-op for an unknown box or empty path). */
 function addEvidence(state: DemoState, boxId: string, photo: string): DemoState {
   const booking = bookingOfBox(state, boxId);
@@ -459,7 +476,7 @@ function runMilestone(state: DemoState, id: string, milestone: DemoMilestone): D
       if (booking().status === "accepted") step({ type: "sign", signerName: s.student.firstName });
       return s;
     case "move_in":
-      s = clockTo(s, fivePm(booking().startDate));
+      s = clockTo(s, booking().moveInAt ?? fivePm(booking().startDate));
       if (booking().status === "signed") step({ type: "pay" });
       if (booking().status === "paid") step({ type: "move_in" });
       return s;

@@ -32,6 +32,7 @@ function createHarness() {
     scanBox: (boxId, stage) => apply({ type: "scanBox", boxId, stage }),
     addEvidence: (boxId, photo) => apply({ type: "addEvidence", boxId, photo }),
     submitCheckIn: (bookingId) => apply({ type: "submitCheckIn", bookingId }),
+    scheduleMoveIn: (bookingId, at) => apply({ type: "scheduleMoveIn", bookingId, at }),
     scheduleRetrieval: (bookingId, at) => apply({ type: "scheduleRetrieval", bookingId, at }),
     completeRetrieval: (bookingId) => apply({ type: "completeRetrieval", bookingId }),
     advanceTo: (milestone) => apply({ type: "advanceTo", milestone }),
