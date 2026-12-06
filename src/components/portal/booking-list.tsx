@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/portal/page-header";
 import { StatusBadge } from "@/components/portal/status-badge";
-import { BookingAgreement } from "@/components/site/listing-detail";
+import { AgreementSignature, BookingAgreement } from "@/components/site/listing-detail";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCents, useDemo, type Role } from "@/lib/demo";
 
@@ -36,6 +36,12 @@ export function BookingList({ role }: { role: Role }) {
                   <summary className="mb-2 w-fit cursor-pointer font-bold text-primary">Storage agreement</summary>
                   <BookingAgreement booking={booking} />
                 </details>
+              )}
+              {!isStudent && (booking.status === "accepted" || booking.status === "signed") && !booking.hostSignedBy && (
+                <section className="grid gap-2">
+                  <h3 className="font-bold">Sign as homeowner</h3>
+                  <AgreementSignature label="Homeowner name" onSign={(name) => actions.signContract(booking.id, name, "homeowner")} />
+                </section>
               )}
               {isStudent && ["requested", "accepted", "signed"].includes(booking.status) && (
                 <Link className={buttonVariants({ variant: "outline", className: "w-fit" })} href={`/listings/${encodeURIComponent(booking.listingId)}`}>

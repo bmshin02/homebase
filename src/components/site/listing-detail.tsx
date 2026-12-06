@@ -23,14 +23,35 @@ export function BookingAgreement({ booking }: { booking: Booking }) {
     <div className="grid gap-2 text-sm">
       <p>Storage dates {booking.startDate} to {booking.endDate}.</p>
       <p>Student and host agree to schedule access and handoffs, and to store only the items listed in the booking. The demo uses a draft agreement.</p>
-      {booking.signedBy && <p>Signed by {booking.signedBy}</p>}
+      <p>Student signature · {booking.signedBy || "Awaiting signature"}</p>
+      <p>Homeowner signature · {booking.hostSignedBy || (booking.paidAt ? "Unavailable for this older booking" : "Awaiting signature")}</p>
     </div>
   );
 }
 
-function Checkout({ booking, actions }: { booking: Booking; actions: DemoActions }) {
+export function AgreementSignature({ label, onSign }: { label: string; onSign(name: string): void }) {
   const [name, setName] = useState("");
   const [agreed, setAgreed] = useState(false);
+  return (
+    <form className="grid gap-3" onSubmit={(event) => {
+      event.preventDefault();
+      if (agreed && name.trim()) onSign(name.trim());
+    }}>
+      <label className="grid gap-1 text-sm font-bold">
+        {label}
+        <input className="min-h-11 rounded-xl border border-input px-3" value={name} onChange={(event) => setName(event.target.value)} required />
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input className="mt-1" type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} required />
+        I agree to the demo storage agreement.
+      </label>
+      <button className={buttonVariants()} type="submit" disabled={!agreed || !name.trim()}>Sign agreement</button>
+    </form>
+  );
+}
+
+function Checkout({ booking, actions, portalHost }: { booking: Booking; actions: DemoActions; portalHost: boolean }) {
+  const awaitingSignatures = booking.status === "accepted" || (booking.status === "signed" && !booking.hostSignedBy);
 
   return (
     <>
@@ -47,26 +68,29 @@ function Checkout({ booking, actions }: { booking: Booking; actions: DemoActions
           </button>
         </>
       )}
-      {booking.status === "accepted" && (
-        <form className="grid gap-3" onSubmit={(event) => {
-          event.preventDefault();
-          if (agreed && name.trim()) actions.signContract(booking.id, name.trim());
-        }}>
-          <h3 className="font-bold">Review the storage agreement</h3>
-          <BookingAgreement booking={booking} />
-          <label className="grid gap-1 text-sm font-bold">
-            Type your name to sign
-            <input className="min-h-11 rounded-xl border border-input px-3" value={name} onChange={(event) => setName(event.target.value)} required />
-          </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input className="mt-1" type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} required />
-            I agree to the demo storage agreement.
-          </label>
-          <button className={buttonVariants()} type="submit" disabled={!agreed || !name.trim()}>Sign agreement</button>
-        </form>
-      )}
-      {booking.status === "signed" && (
+      {awaitingSignatures && (
         <>
+          <h3 className="font-bold">Storage agreement</h3>
+          <BookingAgreement booking={booking} />
+          {!booking.signedBy && <AgreementSignature label="Student name" onSign={(name) => actions.signContract(booking.id, name)} />}
+          {!booking.hostSignedBy && (
+            <>
+              <p className="text-sm">Payment opens after both parties sign.</p>
+              {portalHost ? (
+                <Link href="/homeowner/bookings" className={buttonVariants({ variant: "outline" })}>Open homeowner bookings</Link>
+              ) : (
+                <details className="grid gap-2">
+                  <summary className="mb-2 cursor-pointer font-bold text-primary">Simulate the homeowner signature</summary>
+                  <AgreementSignature label="Demo homeowner name" onSign={(name) => actions.signContract(booking.id, name, "homeowner")} />
+                </details>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {booking.status === "signed" && booking.signedBy && booking.hostSignedBy && (
+        <>
+          <BookingAgreement booking={booking} />
           <p className="rounded-xl bg-sun-tint p-3 font-bold">Demo payment. No real charge.</p>
           <button type="button" className={buttonVariants()} onClick={() => actions.pay(booking.id)}>Simulate payment</button>
         </>
@@ -74,6 +98,7 @@ function Checkout({ booking, actions }: { booking: Booking; actions: DemoActions
       {booking.paidAt && (
         <>
           <p role="status" className="font-bold text-primary">Demo payment confirmed.</p>
+          <BookingAgreement booking={booking} />
           <Link href="/student/bookings" className={buttonVariants({ variant: "outline" })}>Open student bookings</Link>
         </>
       )}
@@ -138,7 +163,7 @@ export function ListingDetail({ id }: { id: string }) {
           </section>
         </div>
         <aside className="grid gap-4 rounded-3xl border border-border bg-card p-5 shadow-float lg:sticky lg:top-6">
-          {booking ? <Checkout key={booking.id} booking={booking} actions={actions} /> : (
+          {booking ? <Checkout key={booking.id} booking={booking} actions={actions} portalHost={booking.hostId === state.homeowner.id} /> : (
             <>
               <h2 className="text-xl font-semibold">Request this space</h2>
               <p className="text-sm">{state.needs.startDate || "Choose a start date"} to {state.needs.endDate || "choose an end date"}</p>

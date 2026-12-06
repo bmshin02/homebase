@@ -71,7 +71,7 @@ The source for this section is the team's *Website and Demo Blueprint* (`docs/bl
 - **Nav:** Find Storage · Become a Host · How It Works · Trust & Safety · Try Demo · Sign In.
 - **Homepage:** hero ("Your belongings. A place to call home." / "Affordable local storage matched to your needs by HomeRobo.") with *Find storage* and *Become a host* buttons; a **Find your space** bar (near campus, storage dates, number of boxes, moving method → *Find my storage*); three steps (tell us your needs → get matched → store securely); a *Try interactive demo, no account or payment required* strip; footer links (About, Help Center, Trust & Safety, Privacy, Terms).
 - **Find Storage** (`/find-storage`): filter row (near campus, price, distance, dates, capacity, moving); HomeRobo recommendations banner; map with price pins beside listing cards. Each card shows the **total price** and a plain reason for the match ("1.2 miles from campus. Ground floor, enclosed storage. Matches capacity requirements.").
-- **Listing detail + booking:** photos, details, host, reviews, price breakdown, moving option → request → contract → simulated payment.
+- **Listing detail + booking:** photos, details, host, reviews, price breakdown, moving option → request → host acceptance → separate homeowner and student signatures → simulated payment.
 - **Become a Host** (`/host`, exists): add an earnings calculator, requirements and a registration call to action.
 - **Trust & Safety** (`/trust-safety`): verification, contracts, inventory tracking, the 40/60 payout hold and how disputes work.
 

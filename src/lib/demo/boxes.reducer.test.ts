@@ -24,6 +24,7 @@ const PAID: DemoAction[] = [
   },
   { type: "requestBooking", listingId: "oakwood-garage" },
   { type: "acceptRequest", bookingId: "HB-102" },
+  { type: "signContract", bookingId: "HB-102", signerName: "Maria", signerRole: "homeowner" },
   { type: "signContract", bookingId: "HB-102", signerName: "Alex" },
   { type: "pay", bookingId: "HB-102" },
 ];

@@ -102,9 +102,9 @@ function studentItem(booking: Booking, place: string): RuleItem | null {
     case "requested":
       return { ...base, title: "Waiting for host response", detail, dueAt: booking.respondBy, href: "/student/bookings" };
     case "accepted":
-      return { ...base, title: "Sign your storage contract", detail, href: "/student/bookings" };
+      return { ...base, title: booking.signedBy ? "Waiting for homeowner signature" : "Sign your storage contract", detail, href: "/student/bookings" };
     case "signed":
-      return { ...base, title: "Pay to confirm", detail, href: "/student/payments" };
+      return { ...base, title: booking.hostSignedBy ? "Pay to confirm" : "Waiting for homeowner signature", detail, href: "/student/bookings" };
     case "paid":
       return { ...base, title: "Drop off your boxes", detail, href: "/student/moving" };
     case "moved_in":
@@ -145,6 +145,9 @@ function hostItem(booking: Booking, place: string): RuleItem | null {
         href: "/homeowner/bookings",
         deadlineLabel: "Respond to request",
       };
+    case "accepted":
+    case "signed":
+      return booking.hostSignedBy ? null : { ...base, title: "Sign the storage contract", detail: place, href: "/homeowner/bookings" };
     case "moved_in":
       return {
         ...base,

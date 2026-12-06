@@ -120,7 +120,13 @@ function ensureRequested(actions: DemoActions, state: DemoState): { id: string; 
 function ensurePaid(actions: DemoActions, state: DemoState): string {
   const { id, status } = ensureRequested(actions, state);
   if (rank(status) < rank("accepted")) actions.acceptRequest(id);
-  if (rank(status) < rank("signed")) actions.signContract(id, state.student.firstName);
+  const booking = state.bookings.find((entry) => entry.id === id);
+  if (rank(status) < rank("paid") && !booking?.hostSignedBy) {
+    const hostId = booking?.hostId ?? state.listings.find(({ id }) => id === DEMO_LISTING_ID)?.hostId;
+    const host = state.people.find(({ id }) => id === hostId) ?? state.homeowner;
+    actions.signContract(id, host.firstName, "homeowner");
+  }
+  if (rank(status) < rank("signed") && !booking?.signedBy) actions.signContract(id, state.student.firstName);
   if (rank(status) < rank("paid")) actions.pay(id);
   return id;
 }

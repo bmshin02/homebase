@@ -47,7 +47,10 @@ function stateAt(stage: Stage): DemoState {
 
   const steps: [Stage, () => void][] = [
     ["accepted", () => apply({ type: "accept" })],
-    ["signed", () => apply({ type: "sign", signerName: state.student.firstName })],
+    ["signed", () => {
+      apply({ type: "sign", signerName: state.homeowner.firstName, signerRole: "homeowner" });
+      apply({ type: "sign", signerName: state.student.firstName });
+    }],
     [
       "paid",
       () => {
@@ -133,11 +136,13 @@ function autoplayCalls(id: string, state: DemoState): Call[] {
 const FULL_BOOKING: Call[] = [
   ["requestBooking", "oakwood-garage"],
   ["acceptRequest", "HB-102"],
+  ["signContract", "HB-102", "Maria", "homeowner"],
   ["signContract", "HB-102", "Alex"],
   ["pay", "HB-102"],
 ];
 
 const FROM_ACCEPTED: Call[] = [
+  ["signContract", "HB-102", "Maria", "homeowner"],
   ["signContract", "HB-102", "Alex"],
   ["pay", "HB-102"],
 ];

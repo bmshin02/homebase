@@ -98,10 +98,10 @@ export function eventNotifications(
     case "sign":
       return [
         {
-          role: "homeowner",
+          role: event.signerRole === "homeowner" ? "student" : "homeowner",
           title: `Contract signed: ${id}`,
-          body: `${event.signerName} signed the storage contract. Payment is next.`,
-          href: H.homeownerBookings,
+          body: `${event.signerName} signed the storage contract. ${booking.signedBy && booking.hostSignedBy ? "Payment is next." : "The other signature is still needed."}`,
+          href: event.signerRole === "homeowner" ? H.studentBookings : H.homeownerBookings,
         },
       ];
     case "pay":

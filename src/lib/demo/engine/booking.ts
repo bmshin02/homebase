@@ -106,7 +106,14 @@ const ACTOR: Record<BookingEvent["type"], TimelineEvent["actor"]> = {
 
 /** Whether `event` is allowed from the booking's current status (and time, for close_dispute_window). */
 export function canTransition(booking: Booking, event: BookingEvent, now: ISODateTime): boolean {
+  if (event.type === "sign") {
+    if (!event.signerName.trim()) return false;
+    return event.signerRole === "homeowner"
+      ? (booking.status === "accepted" || booking.status === "signed") && !booking.hostSignedBy
+      : booking.status === "accepted" && !booking.signedBy;
+  }
   if (!ALLOWED_FROM[event.type].includes(booking.status)) return false;
+  if (event.type === "pay") return Boolean(booking.signedBy && booking.hostSignedBy);
   if (event.type === "close_dispute_window") {
     return booking.disputeWindowEndsAt !== undefined && !isBefore(now, booking.disputeWindowEndsAt);
   }
@@ -132,7 +139,7 @@ export function transition(booking: Booking, event: BookingEvent, now: ISODateTi
     id: `${booking.id}-ev-${booking.timeline.length + 1}`,
     type: event.type,
     at: now,
-    actor: ACTOR[event.type],
+    actor: event.type === "sign" ? (event.signerRole ?? "student") : ACTOR[event.type],
   };
   const next: Booking = { ...booking, timeline: [...booking.timeline, timelineEvent] };
 
@@ -141,9 +148,14 @@ export function transition(booking: Booking, event: BookingEvent, now: ISODateTi
       return { ...next, status: "accepted", acceptedAt: now };
     case "decline":
       return { ...next, status: "declined", declinedAt: now };
-    case "sign":
-      timelineEvent.note = `Signed by ${event.signerName}`;
-      return { ...next, status: "signed", signedBy: event.signerName, signedAt: now };
+    case "sign": {
+      const name = event.signerName.trim();
+      timelineEvent.note = `Signed by ${name}`;
+      const signed = event.signerRole === "homeowner"
+        ? { ...next, hostSignedBy: name, hostSignedAt: now }
+        : { ...next, signedBy: name, signedAt: now };
+      return { ...signed, status: signed.signedBy && signed.hostSignedBy ? "signed" : "accepted" };
+    }
     case "pay":
       return { ...next, status: "paid", paidAt: now, boxes: createBoxes(booking, now) };
     case "move_in":

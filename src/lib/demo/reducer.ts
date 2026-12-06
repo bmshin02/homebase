@@ -59,7 +59,7 @@ export type DemoAction =
   | { type: "requestBooking"; listingId: string }
   | { type: "acceptRequest"; bookingId: string }
   | { type: "declineRequest"; bookingId: string }
-  | { type: "signContract"; bookingId: string; signerName: string }
+  | { type: "signContract"; bookingId: string; signerName: string; signerRole?: Role }
   | { type: "pay"; bookingId: string }
   | { type: "scanBox"; boxId: string; stage: ScanStage }
   | { type: "addEvidence"; boxId: string; photo: string }
@@ -89,7 +89,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case "declineRequest":
       return applyEvent(state, action.bookingId, { type: "decline" }, state.now);
     case "signContract":
-      return applyEvent(state, action.bookingId, { type: "sign", signerName: action.signerName }, state.now);
+      return applyEvent(state, action.bookingId, { type: "sign", signerName: action.signerName, signerRole: action.signerRole }, state.now);
     case "pay":
       return applyEvent(state, action.bookingId, { type: "pay" }, state.now);
     case "scanBox":
@@ -447,6 +447,9 @@ function runMilestone(state: DemoState, id: string, milestone: DemoMilestone): D
       if (booking().status === "requested") step({ type: "accept" });
       return s;
     case "signing":
+      if (["accepted", "signed"].includes(booking().status) && !booking().hostSignedBy) {
+        step({ type: "sign", signerRole: "homeowner", signerName: namesFor(s, booking()).host });
+      }
       if (booking().status === "accepted") step({ type: "sign", signerName: s.student.firstName });
       return s;
     case "move_in":

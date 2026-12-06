@@ -180,7 +180,7 @@ export type BookingStatus =
 export type BookingEvent =
   | { type: "accept" }
   | { type: "decline" }
-  | { type: "sign"; signerName: string }
+  | { type: "sign"; signerName: string; signerRole?: Role }
   | { type: "pay" }
   | { type: "move_in" }
   | { type: "check_in" } // midpoint check-in submitted and approved
@@ -254,6 +254,8 @@ export interface Booking {
   declinedAt?: ISODateTime;
   signedBy?: string;
   signedAt?: ISODateTime;
+  hostSignedBy?: string;
+  hostSignedAt?: ISODateTime;
   paidAt?: ISODateTime;
   movedInAt?: ISODateTime;
   midpointAt: ISODateTime; // halfway between start and end
@@ -370,7 +372,7 @@ export interface DemoActions {
   requestBooking(listingId: string): string;
   acceptRequest(bookingId: string): void;
   declineRequest(bookingId: string): void;
-  signContract(bookingId: string, signerName: string): void;
+  signContract(bookingId: string, signerName: string, signerRole?: Role): void;
   pay(bookingId: string): void;
   scanBox(boxId: string, stage: ScanStage): void;
   addEvidence(boxId: string, photo: string): void;

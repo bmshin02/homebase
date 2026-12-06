@@ -212,6 +212,16 @@ describe("nextBookingId", () => {
 });
 
 describe("transition", () => {
+  it("lets an older unpaid booking collect the missing homeowner signature before payment", () => {
+    const legacy = { ...newBooking(), status: "signed" as const, signedBy: "Alex", signedAt: T0 };
+    expect(canTransition(legacy, { type: "pay" }, T0)).toBe(false);
+    const hostSign = { type: "sign", signerRole: "homeowner", signerName: " Maya " } as const;
+    const signed = transition(legacy, hostSign, T0);
+    expect(signed).toMatchObject({ signedBy: "Alex", hostSignedBy: "Maya", hostSignedAt: T0 });
+    expect(canTransition(signed, hostSign, T0)).toBe(false);
+    expect(canTransition(signed, { type: "pay" }, T0)).toBe(true);
+  });
+
   it("runs the happy path from requested to completed without mutating its input", () => {
     const tAccept = "2027-05-02T09:00:00.000Z";
     const tSign = "2027-05-03T10:00:00.000Z";
@@ -229,6 +239,8 @@ describe("transition", () => {
     expect(b.status).toBe("accepted");
     expect(b.acceptedAt).toBe(tAccept);
 
+    b = apply(b, { type: "sign", signerName: "Maya", signerRole: "homeowner" }, tSign);
+    expect(canTransition(b, { type: "pay" }, tPay)).toBe(false);
     b = apply(b, { type: "sign", signerName: "Alex Rivera" }, tSign);
     expect(b.status).toBe("signed");
     expect(b.signedBy).toBe("Alex Rivera");
@@ -272,13 +284,14 @@ describe("transition", () => {
     expect(b.timeline.map((e) => [e.id, e.type, e.at, e.actor])).toEqual([
       ["HB-102-ev-1", "request", T0, "student"],
       ["HB-102-ev-2", "accept", tAccept, "homeowner"],
-      ["HB-102-ev-3", "sign", tSign, "student"],
-      ["HB-102-ev-4", "pay", tPay, "student"],
-      ["HB-102-ev-5", "move_in", tMoveIn, "student"],
-      ["HB-102-ev-6", "check_in", tCheckIn, "homeowner"],
-      ["HB-102-ev-7", "schedule_retrieval", tSchedule, "student"],
-      ["HB-102-ev-8", "retrieve", tRetrieve, "homeowner"],
-      ["HB-102-ev-9", "close_dispute_window", tClose, "system"],
+      ["HB-102-ev-3", "sign", tSign, "homeowner"],
+      ["HB-102-ev-4", "sign", tSign, "student"],
+      ["HB-102-ev-5", "pay", tPay, "student"],
+      ["HB-102-ev-6", "move_in", tMoveIn, "student"],
+      ["HB-102-ev-7", "check_in", tCheckIn, "homeowner"],
+      ["HB-102-ev-8", "schedule_retrieval", tSchedule, "student"],
+      ["HB-102-ev-9", "retrieve", tRetrieve, "homeowner"],
+      ["HB-102-ev-10", "close_dispute_window", tClose, "system"],
     ]);
   });
 
@@ -299,7 +312,7 @@ describe("transition", () => {
 
   it("allows scheduling retrieval before the midpoint check-in", () => {
     let b = newBooking();
-    for (const event of [{ type: "accept" }, { type: "sign", signerName: "Alex" }, { type: "pay" }, { type: "move_in" }] as BookingEvent[]) {
+    for (const event of [{ type: "accept" }, { type: "sign", signerName: "Maya", signerRole: "homeowner" }, { type: "sign", signerName: "Alex" }, { type: "pay" }, { type: "move_in" }] as BookingEvent[]) {
       b = transition(b, event, T0);
     }
     b = apply(b, { type: "schedule_retrieval", at: "2027-09-14T17:00:00.000Z" }, T0);
@@ -315,6 +328,7 @@ describe("transition", () => {
       const booking: Booking = {
         ...base,
         status,
+        ...(status === "signed" ? { signedBy: "Alex", hostSignedBy: "Maya" } : {}),
         disputeWindowEndsAt: status === "retrieved" ? "2027-09-16T17:30:00.000Z" : undefined,
       };
       for (const event of ALL_EVENTS) {
@@ -333,6 +347,7 @@ describe("transition", () => {
     let b = newBooking();
     const steps: BookingEvent[] = [
       { type: "accept" },
+      { type: "sign", signerName: "Maya", signerRole: "homeowner" },
       { type: "sign", signerName: "Alex" },
       { type: "pay" },
       { type: "move_in" },
@@ -403,6 +418,7 @@ describe("boxes", () => {
     const tCheck = "2027-07-31T12:00:00.000Z";
     let b = newBooking();
     b = transition(b, { type: "accept" }, tPay);
+    b = transition(b, { type: "sign", signerName: "Maya", signerRole: "homeowner" }, tPay);
     b = transition(b, { type: "sign", signerName: "Alex" }, tPay);
     b = transition(b, { type: "pay" }, tPay);
     b = apply(b, { type: "move_in" }, tMoveIn);
@@ -424,6 +440,7 @@ describe("boxes", () => {
 
     let b = newBooking();
     b = transition(b, { type: "accept" }, tPay);
+    b = transition(b, { type: "sign", signerName: "Maya", signerRole: "homeowner" }, tPay);
     b = transition(b, { type: "sign", signerName: "Alex" }, tPay);
     b = transition(b, { type: "pay" }, tPay);
     b = apply(b, { type: "move_in" }, tMoveIn);

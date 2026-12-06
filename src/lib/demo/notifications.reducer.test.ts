@@ -39,6 +39,7 @@ describe("notifications: happy path", () => {
   it("tells the student every step, in order", () => {
     expect(newTitles(s, "student")).toEqual([
       "Maria accepted your request",
+      "Contract signed: HB-102",
       "Your boxes are stored",
       "Midpoint report ready",
       "Your host was paid 40% after the midpoint check-in",
