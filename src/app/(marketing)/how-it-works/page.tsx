@@ -111,6 +111,15 @@ export default function HowItWorksPage() {
             <dd className="leading-relaxed">Hosts pay nothing to list a space.</dd>
           </div>
         </dl>
+        <div className="mt-6 rounded-2xl bg-primary-tint p-5">
+          <h3 className="text-xl font-semibold">Example for $100 of storage</h3>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div><dt>Student pays</dt><dd className="font-bold">$108</dd></div>
+            <div><dt>Homeowner receives</dt><dd className="font-bold">$94</dd></div>
+            <div><dt>HomeBase collects before costs</dt><dd className="font-bold">$14</dd></div>
+          </dl>
+          <p className="mt-3 text-sm">Moving charges are separate.</p>
+        </div>
       </Section>
 
       <CtaBand

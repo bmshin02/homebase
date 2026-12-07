@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader, StatusBadge } from "@/components/portal";
+import { BookingNextAction } from "@/components/portal/booking-next-action";
 import { SponsoredOfferCard } from "@/components/portal/booking-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCents, useDemo, type Booking, type DemoActions, type MovingMethod, type PriceBreakdown } from "@/lib/demo";
@@ -62,9 +63,9 @@ function Checkout({ booking, actions, portalHost }: { booking: Booking; actions:
         <StatusBadge status={booking.status} />
       </div>
       <BookingPrice price={booking.price} />
+      <BookingNextAction booking={booking} role="student" checkout hasHomeownerPortal={portalHost} />
       {booking.status === "requested" && (
         <>
-          <p className="text-sm">Waiting for the host to respond.</p>
           <button type="button" className={buttonVariants()} onClick={() => actions.acceptRequest(booking.id)}>
             Simulate host acceptance
           </button>
@@ -75,18 +76,11 @@ function Checkout({ booking, actions, portalHost }: { booking: Booking; actions:
           <h3 className="font-bold">Storage agreement</h3>
           <BookingAgreement booking={booking} />
           {!booking.signedBy && <AgreementSignature label="Student name" onSign={(name) => actions.signContract(booking.id, name)} />}
-          {!booking.hostSignedBy && (
-            <>
-              <p className="text-sm">Payment opens after both parties sign.</p>
-              {portalHost ? (
-                <Link href="/homeowner/bookings" className={buttonVariants({ variant: "outline" })}>Open homeowner bookings</Link>
-              ) : (
-                <details className="grid gap-2">
-                  <summary className="mb-2 cursor-pointer font-bold text-primary">Simulate the homeowner signature</summary>
-                  <AgreementSignature label="Demo homeowner name" onSign={(name) => actions.signContract(booking.id, name, "homeowner")} />
-                </details>
-              )}
-            </>
+          {!booking.hostSignedBy && !portalHost && (
+            <details className="grid gap-2">
+              <summary className="mb-2 cursor-pointer font-bold text-primary">Simulate the homeowner signature</summary>
+              <AgreementSignature label="Demo homeowner name" onSign={(name) => actions.signContract(booking.id, name, "homeowner")} />
+            </details>
           )}
         </>
       )}
@@ -167,7 +161,7 @@ export function ListingDetail({ id }: { id: string }) {
             ))}
           </section>
         </div>
-        <aside className="grid gap-4 rounded-3xl border border-border bg-card p-5 shadow-float lg:sticky lg:top-6">
+        <aside id={booking ? `booking-${booking.id}` : undefined} className="grid scroll-mt-6 gap-4 rounded-3xl border border-border bg-card p-5 shadow-float lg:sticky lg:top-6">
           {booking ? <Checkout key={booking.id} booking={booking} actions={actions} portalHost={booking.hostId === state.homeowner.id} /> : (
             <>
               <h2 className="text-xl font-semibold">Request this space</h2>
