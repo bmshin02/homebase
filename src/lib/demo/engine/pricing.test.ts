@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMISSION_RATE, MOVING_OPTIONS } from "../config";
+import { STUDENT_FEE_RATE, MOVING_OPTIONS } from "../config";
 import type { Listing, MovingMethod, StorageNeeds } from "../types";
 import { estimateHostEarnings, priceBooking } from "./pricing";
 
@@ -40,15 +40,21 @@ function needsFor(
 }
 
 describe("priceBooking", () => {
+  it("charges $108 and pays the homeowner $94 on $100 of storage", () => {
+    const price = priceBooking({ ...listing, pricePerMonth: 10000 }, needsFor("2027-06-01", "2027-07-01"), MOVING_OPTIONS);
+    expect(price).toMatchObject({ commission: 800, homeownerFee: 600, total: 10800, hostPayout: 9400 });
+  });
+
   it("prices a 3-month booking (90 days)", () => {
     const price = priceBooking(listing, needsFor("2027-06-15", "2027-09-13"), MOVING_OPTIONS);
     expect(price).toEqual({
       months: 3,
       storage: 27000,
       moving: 0,
-      commission: 3240,
-      total: 30240,
-      hostPayout: 27000,
+      commission: 2160,
+      total: 29160,
+      homeownerFee: 1620,
+      hostPayout: 25380,
     });
   });
 
@@ -57,15 +63,15 @@ describe("priceBooking", () => {
     expect(price.months).toBe(3.07);
     expect(price.storage).toBe(Math.round(9000 * 3.07));
     expect(price.storage).toBe(27630);
-    expect(price.commission).toBe(Math.round(COMMISSION_RATE * 27630));
+    expect(price.commission).toBe(Math.round(STUDENT_FEE_RATE * 27630));
   });
 
   it("prorates a partial month by day", () => {
     const price = priceBooking(listing, needsFor("2027-06-01", "2027-06-11"), MOVING_OPTIONS);
     expect(price.months).toBe(0.33);
     expect(price.storage).toBe(2970);
-    expect(price.commission).toBe(356);
-    expect(price.total).toBe(3326);
+    expect(price.commission).toBe(238);
+    expect(price.total).toBe(3208);
   });
 
   it("charges the commission on storage only, not moving", () => {
@@ -74,8 +80,8 @@ describe("priceBooking", () => {
       needsFor("2027-06-15", "2027-09-13", "partner_movers"),
       MOVING_OPTIONS,
     );
-    expect(price.commission).toBe(Math.round(COMMISSION_RATE * price.storage));
-    expect(price.commission).toBe(3240);
+    expect(price.commission).toBe(Math.round(STUDENT_FEE_RATE * price.storage));
+    expect(price.commission).toBe(2160);
   });
 
   describe("moving methods", () => {
@@ -85,21 +91,21 @@ describe("priceBooking", () => {
     it("self_dropoff is free", () => {
       const price = priceBooking(listing, needsFor(start, end, "self_dropoff"), MOVING_OPTIONS);
       expect(price.moving).toBe(0);
-      expect(price.hostPayout).toBe(27000);
+      expect(price.hostPayout).toBe(25380);
     });
 
     it("host_pickup is a 7000 round trip paid to the host", () => {
       const price = priceBooking(listing, needsFor(start, end, "host_pickup"), MOVING_OPTIONS);
       expect(price.moving).toBe(7000);
-      expect(price.total).toBe(27000 + 7000 + 3240);
-      expect(price.hostPayout).toBe(27000 + 7000);
+      expect(price.total).toBe(27000 + 7000 + 2160);
+      expect(price.hostPayout).toBe(25380 + 7000);
     });
 
     it("partner_movers is a 12000 round trip not paid to the host", () => {
       const price = priceBooking(listing, needsFor(start, end, "partner_movers"), MOVING_OPTIONS);
       expect(price.moving).toBe(12000);
-      expect(price.total).toBe(27000 + 12000 + 3240);
-      expect(price.hostPayout).toBe(27000);
+      expect(price.total).toBe(27000 + 12000 + 2160);
+      expect(price.hostPayout).toBe(25380);
     });
 
     it("throws when the method has no moving option", () => {
@@ -151,7 +157,7 @@ describe("priceBooking", () => {
 describe("estimateHostEarnings", () => {
   it("multiplies capacity, rate and months at full occupancy by default", () => {
     expect(estimateHostEarnings({ capacityBoxes: 20, ratePerBoxPerMonth: 450, months: 3 })).toBe(
-      27000,
+      25380,
     );
   });
 
@@ -163,7 +169,7 @@ describe("estimateHostEarnings", () => {
         months: 3,
         occupancyPct: 65,
       }),
-    ).toBe(17550);
+    ).toBe(16497);
   });
 
   it("rounds to whole cents", () => {
@@ -174,7 +180,8 @@ describe("estimateHostEarnings", () => {
       occupancyPct: 65,
     });
     expect(Number.isInteger(amount)).toBe(true);
-    expect(amount).toBe(Math.round((7 * 333 * 3.07 * 65) / 100));
+    const gross = Math.round((7 * 333 * 3.07 * 65) / 100);
+    expect(amount).toBe(gross - Math.round(gross * 0.06));
   });
 
   it("never returns a negative amount", () => {

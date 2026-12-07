@@ -58,7 +58,7 @@ export default function HowItWorksPage() {
           </StepCard>
           <StepCard step={3} icon={<AgreementDoodle />} title="Request to book and pay">
             Send a request. When the host accepts, you both accept the storage agreement and you
-            pay online. The HomeBase service fee is its own line at checkout.
+            pay online. The 8% Student Protection &amp; Service Fee is itemized at checkout.
           </StepCard>
           <StepCard step={4} icon={<BoxDoodle />} title="Drop off, then pick up">
             You get the exact address once you&apos;re confirmed. Message your host to set drop-off
@@ -99,9 +99,11 @@ export default function HowItWorksPage() {
             </dd>
           </div>
           <div className="flex flex-col gap-2 rounded-3xl border border-border bg-card p-7">
-            <dt className="font-heading text-xl font-medium text-primary">One service fee</dt>
+            <dt className="font-heading text-xl font-medium text-primary">Split platform fees</dt>
             <dd className="leading-relaxed">
-              Students pay a HomeBase service fee, shown as its own line at checkout before you pay.
+              Students pay an 8% Protection &amp; Service Fee on the storage price. HomeBase deducts a
+              6% fee from the homeowner&apos;s storage earnings. Together the fees fund payment
+              processing, AI matching, verification, check-ins, protection services, and operations.
             </dd>
           </div>
           <div className="flex flex-col gap-2 rounded-3xl border border-border bg-card p-7">

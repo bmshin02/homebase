@@ -267,6 +267,15 @@ export function BookingMoney({ role }: { role: Role }) {
             <section key={booking.id} className="grid gap-3 rounded-2xl border border-border bg-card p-5">
               <h2 className="text-xl font-semibold">{booking.id} · {selectors.listingById(booking.listingId)?.title ?? "Storage space"}</h2>
               {isStudent && <BookingPrice price={booking.price} />}
+              {!isStudent && booking.price.homeownerFee !== undefined && (
+                <dl className="grid gap-1 text-sm">
+                  <div className="flex justify-between gap-3"><dt>Storage earnings</dt><dd>{formatCents(booking.price.storage)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt>Homeowner fee</dt><dd>−{formatCents(booking.price.homeownerFee)}</dd></div>
+                  {booking.needs.movingMethod === "host_pickup" && (
+                    <div className="flex justify-between gap-3"><dt>Host pickup earnings</dt><dd>{formatCents(booking.price.moving)}</dd></div>
+                  )}
+                </dl>
+              )}
               <p className="text-sm font-bold">{formatCents(held)} currently held</p>
               {midpoint && final && midpoint.status !== "cancelled" && final.status !== "cancelled" && (
                 <PayoutTimeline total={booking.price.hostPayout / 100}

@@ -84,7 +84,7 @@ describe("background bookings follow the clock", () => {
     const after = run([advance("move_in")], before);
     const added = after.notifications.slice(before.notifications.length);
     expect(added).toContainEqual(
-      expect.objectContaining({ role: "homeowner", title: "60% payout released: $204 for HB-101", at: WINDOW_ENDS }),
+      expect.objectContaining({ role: "homeowner", title: "60% payout released: $191.76 for HB-101", at: WINDOW_ENDS }),
     );
     expect(added.filter((n) => n.role === "student" && n.body.includes("HB-101"))).toEqual([]);
     expect(added.some((n) => n.title === "Your boxes are back")).toBe(false);

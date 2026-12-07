@@ -13,7 +13,7 @@ export function BookingPrice({ price }: { price: PriceBreakdown }) {
     <dl className="grid gap-2 text-sm">
       <div className="flex justify-between gap-3"><dt>Storage</dt><dd>{formatCents(price.storage)}</dd></div>
       <div className="flex justify-between gap-3"><dt>Moving</dt><dd>{formatCents(price.moving)}</dd></div>
-      <div className="flex justify-between gap-3"><dt>HomeBase fee</dt><dd>{formatCents(price.commission)}</dd></div>
+      <div className="flex justify-between gap-3"><dt>{price.homeownerFee === undefined ? "HomeBase service fee" : "Student Protection & Service Fee"}</dt><dd>{formatCents(price.commission)}</dd></div>
       <div className="flex justify-between gap-3 border-t border-border pt-2 font-bold"><dt>Total</dt><dd>{formatCents(price.total)}</dd></div>
     </dl>
   );
