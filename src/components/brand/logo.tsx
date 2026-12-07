@@ -37,7 +37,7 @@ export function LogoMark({
   );
 }
 
-/** Horizontal lockup: mark + lowercase "home base" wordmark. */
+/** Horizontal lockup: mark + lowercase "homebase" wordmark. */
 export function Logo({
   className,
   showTagline = false,
@@ -50,7 +50,7 @@ export function Logo({
       <LogoMark />
       <span className="flex flex-col" aria-hidden="true">
         <span className="font-heading text-2xl leading-none font-semibold text-primary">
-          home base
+          homebase
         </span>
         {showTagline && (
           <span className="mt-1 text-xs font-bold text-muted-foreground">
