@@ -2,7 +2,7 @@
  * Simulated issues, cancellations and refunds (#26), played through the reducer on the seed.
  *
  * The story booking HB-102 (Oakwood Garage, 6 medium boxes + suitcase, self drop-off):
- * storage $276.30 + commission $33.16 = $309.46, Jun 15 – Sep 15 (92 days), 40% = $110.52.
+ * storage $276.30 + commission $33.16 = $298.40, Jun 15 – Sep 15 (92 days), 40% = $110.52.
  * Seed HB-101 earns the demo host $340 total, $136 paid.
  */
 import { describe, expect, it } from "vitest";
@@ -56,30 +56,30 @@ describe("cancelBooking: refund policy", () => {
     expect(hb102(s0).status).toBe("paid");
     const s = run([CANCEL], s0);
     const b = hb102(s);
-    expect(b.refund).toMatchObject({ amount: 30946, at: s.now });
-    expect(b.refund?.reason).toMatch(/Full refund of \$309\.46/);
+    expect(b.refund).toMatchObject({ amount: 29840, at: s.now });
+    expect(b.refund?.reason).toMatch(/Full refund of \$298\.40/);
     expect(b.payouts.map((p) => p.status)).toEqual(["cancelled", "cancelled"]);
-    expect(earnings(s)).toEqual({ total: 34000, paid: 13600, pending: 20400 });
+    expect(earnings(s)).toEqual({ total: 31960, paid: 12784, pending: 19176 });
   });
 
   it("in storage before the check-in: refunds the unused days, host is paid for the days used", () => {
     const moved = at("move_in");
     const s = run([CANCEL], { ...moved, now: "2027-07-10T17:00:00.000Z" }); // 25 of 92 days used
     const b = hb102(s);
-    // unused storage 27630 × 67/92 = 20122, unused commission 3316 × 67/92 = 2415
-    expect(b.refund?.amount).toBe(22537);
+    // The homeowner earns 25 days of net storage. Both fees are prorated.
+    expect(b.refund?.amount).toBe(21731);
     expect(b.payouts).toEqual([
-      { milestone: "midpoint", pct: 40, amount: 7508, status: "released", releasedAt: s.now },
-      { milestone: "final", pct: 60, amount: 16578, status: "cancelled" },
+      { milestone: "midpoint", pct: 40, amount: 7057, status: "released", releasedAt: s.now },
+      { milestone: "final", pct: 60, amount: 15583, status: "cancelled" },
     ]);
-    expect(b.timeline.at(-1)).toMatchObject({ type: "payout_released", note: "$75.08 kept by the host after cancellation" });
+    expect(b.timeline.at(-1)).toMatchObject({ type: "payout_released", note: "$70.57 kept by the host after cancellation" });
     // HB-101 finished in the background on Jun 12 (#25), so its $340 is fully paid
-    expect(earnings(s)).toEqual({ total: 34000 + 7508, paid: 34000 + 7508, pending: 0 });
+    expect(earnings(s)).toEqual({ total: 31960 + 7057, paid: 31960 + 7057, pending: 0 });
   });
 
   it("in storage past the midpoint without a check-in: host is capped at the 40%", () => {
     const s = run([CANCEL], { ...at("move_in"), now: "2027-08-20T17:00:00.000Z" });
-    expect(hb102(s).payouts[0]).toMatchObject({ amount: 11052, status: "released" });
+    expect(hb102(s).payouts[0]).toMatchObject({ amount: 10389, status: "released" });
     expect(hb102(s).payouts[1].status).toBe("cancelled");
   });
 
@@ -88,11 +88,11 @@ describe("cancelBooking: refund policy", () => {
     const released = hb102(s0).payouts[0];
     const s = run([CANCEL], s0);
     const b = hb102(s);
-    // 46 of 92 days used: HomeBase keeps 3316 × 46/92 = 1658
-    expect(b.refund?.amount).toBe(30946 - 11052 - 1658);
+    // Half the storage term was used, so HomeBase keeps half of both fees.
+    expect(b.refund?.amount).toBe(29840 - 10389 - 1934);
     expect(b.payouts[0]).toEqual(released);
     expect(b.payouts[1].status).toBe("cancelled");
-    expect(earnings(s)).toEqual({ total: 34000 + 11052, paid: 34000 + 11052, pending: 0 });
+    expect(earnings(s)).toEqual({ total: 31960 + 10389, paid: 31960 + 10389, pending: 0 });
   });
 
   it("frees the space and notifies both roles", () => {
@@ -102,7 +102,7 @@ describe("cancelBooking: refund policy", () => {
     expect(sel.homeownerOverview().activeBookings).toBe(createSelectors(s0).homeownerOverview().activeBookings - 1);
     expect(sel.studentOverview().storedBoxes).toBe(0);
     const titles = s.notifications.slice(s0.notifications.length).map((n) => `${n.role}: ${n.title}`);
-    expect(titles).toEqual(["homeowner: Booking cancelled: HB-102", "student: Refund for HB-102: $309.46"]);
+    expect(titles).toEqual(["homeowner: Booking cancelled: HB-102", "student: Refund for HB-102: $298.40"]);
   });
 
   it("does nothing for bookings that can't be cancelled", () => {
@@ -118,17 +118,17 @@ describe("simulateIssue: cancellation", () => {
     let s = run([issue("cancellation")], at("midpoint"));
     const b = hb102(s);
     expect(b).toMatchObject({ status: "cancelled", cancelledBy: "homeowner", cancelReason: HOST_CANCEL_REASON });
-    expect(b.refund?.amount).toBe(18236);
+    expect(b.refund?.amount).toBe(17517);
     expect(s.incidents).toHaveLength(1);
     expect(s.incidents[0]).toMatchObject({ id: "INC-1", type: "cancellation", status: "open" });
-    expect(s.incidents[0].description).toMatch(/Refund of \$182\.36/);
+    expect(s.incidents[0].description).toMatch(/Refund of \$175\.17/);
     expect(b.timeline.at(-1)).toMatchObject({ type: "incident_opened", actor: "system" });
 
     expect(run([issue("cancellation")], s)).toBe(s);
 
     s = run([resolve("INC-1", "")], s);
     expect(s.incidents[0]).toMatchObject({ status: "resolved", resolution: "Refund issued and the booking closed." });
-    expect(hb102(s).refund?.amount).toBe(18236);
+    expect(hb102(s).refund?.amount).toBe(17517);
     expect(hb102(s).timeline.at(-1)).toMatchObject({ type: "incident_resolved" });
   });
 
@@ -174,7 +174,7 @@ describe("simulateIssue: missing box", () => {
     expect(b.boxes.find((x) => x.id === "HB-102-07")?.status).toBe("returned");
     expect(b.payouts[1]).toMatchObject({ status: "released", releasedAt: s.now });
     expect(b.timeline.slice(-2).map((e) => e.type)).toEqual(["incident_resolved", "payout_released"]);
-    expect(earnings(s)).toEqual({ total: 34000 + 27630, paid: 34000 + 27630, pending: 0 });
+    expect(earnings(s)).toEqual({ total: 31960 + 25972, paid: 31960 + 25972, pending: 0 });
   });
 
   it("resolving before the dispute window closes keeps the 60% held until it does", () => {
@@ -206,7 +206,7 @@ describe("simulateIssue: overdue check-in", () => {
     s = run([resolve("INC-1", "Host sent the photos.")], s);
     const b = hb102(s);
     expect(b).toMatchObject({ status: "midpoint_checked", checkedInAt: s.now });
-    expect(b.payouts[0]).toMatchObject({ status: "released", releasedAt: s.now, amount: 11052 });
+    expect(b.payouts[0]).toMatchObject({ status: "released", releasedAt: s.now, amount: 10389 });
     expect(b.timeline.slice(-3).map((e) => e.type)).toEqual(["incident_resolved", "check_in", "payout_released"]);
   });
 
@@ -214,11 +214,11 @@ describe("simulateIssue: overdue check-in", () => {
     let s = run([issue("overdue_checkin"), advance("midpoint")], at("move_in"));
     expect(hb102(s).status).toBe("midpoint_checked");
     expect(hb102(s).payouts[0].status).toBe("held");
-    expect(earnings(s).paid).toBe(34000);
+    expect(earnings(s).paid).toBe(31960);
 
     s = run([resolve("INC-1")], s);
     expect(hb102(s).payouts[0].status).toBe("released");
-    expect(earnings(s).paid).toBe(34000 + 11052);
+    expect(earnings(s).paid).toBe(31960 + 10389);
   });
 
   it("an open overdue check-in also holds the 60%", () => {

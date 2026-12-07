@@ -4,8 +4,9 @@
  */
 import type { BoxSize, DemoAccount, LargeItemKind, MovingOption } from "./types";
 
-/** HomeBase commission, as a fraction of the storage price, charged to the student. */
-export const COMMISSION_RATE = 0.12;
+/** Split platform fees on storage, excluding moving. */
+export const STUDENT_FEE_RATE = 0.08;
+export const HOMEOWNER_FEE_RATE = 0.06;
 
 /** Host payout split: released after the midpoint check-in, then after retrieval + dispute window. */
 export const PAYOUT_SPLIT = { midpoint: 0.4, final: 0.6 } as const;

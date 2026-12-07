@@ -7,7 +7,8 @@
  */
 import {
   CHECK_IN_WINDOW_HOURS,
-  COMMISSION_RATE,
+  STUDENT_FEE_RATE,
+  HOMEOWNER_FEE_RATE,
   HOST_RESPONSE_HOURS,
   MOVING_OPTIONS,
   PACKING_BUFFER,
@@ -417,7 +418,7 @@ const NEEDS: StorageNeeds = {
 /**
  * Booked in January at an earlier flat rate of $85/month for a 4-month term, so the
  * price differs from today's list price. Gives Maria's dashboard real numbers:
- * $340 earned, $136 paid at the midpoint, $204 pending, 13 of 20 boxes occupied.
+ * Net storage earnings with 40% paid at the midpoint and 13 of 20 boxes occupied.
  */
 function createHB101(): Booking {
   const id = "HB-101";
@@ -437,9 +438,10 @@ function createHB101(): Booking {
 
   const months = 4;
   const storage = 8500 * months; // 34000
-  const commission = Math.round(storage * COMMISSION_RATE); // 4080
-  const hostPayout = storage;
-  const midpointPayout = Math.round(hostPayout * PAYOUT_SPLIT.midpoint); // 13600
+  const commission = Math.round(storage * STUDENT_FEE_RATE);
+  const homeownerFee = Math.round(storage * HOMEOWNER_FEE_RATE);
+  const hostPayout = storage - homeownerFee;
+  const midpointPayout = Math.round(hostPayout * PAYOUT_SPLIT.midpoint);
 
   const days = daysBetween(startDate, endDate);
   const itemsCuFt = boxCount * 3; // medium box ≈ 3 cu ft
@@ -489,6 +491,7 @@ function createHB101(): Booking {
       storage,
       moving: 0,
       commission,
+      homeownerFee,
       total: storage + commission,
       hostPayout,
     },
@@ -603,14 +606,14 @@ const NOTIFICATIONS: Notification[] = [
     id: "notif-homeowner-1",
     role: "homeowner",
     title: "HB-101 final payout after retrieval on Jun 10",
-    body: "Jordan picks up on Jun 10. $204 is released once the 48-hour dispute window closes.",
+    body: "Jordan picks up on Jun 10. The final payout is released once the 48-hour dispute window closes.",
     at: "2027-05-12T16:05:00.000Z",
     read: false,
   },
   {
     id: "notif-homeowner-2",
     role: "homeowner",
-    title: "Midpoint payout released: $136",
+    title: "HB-101 midpoint payout released",
     body: "Thanks for completing the HB-101 midpoint check-in on time.",
     at: "2027-04-07T17:30:00.000Z",
     read: true,

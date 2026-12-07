@@ -91,7 +91,7 @@ Both portals share one shell: top bar (logo, Notifications, Profile) and a role 
 | Help & Settings | Disputes, profile, verification | Help & Settings | Incidents, identity, payout details |
 
 - **Student overview** answers: where are my belongings, what is due next, when can I get them back? Stat cards (1 active booking · 6 stored boxes · 50% elapsed), active booking (dates, contract, inventory), upcoming actions, my boxes, a clearly labeled sponsored partner.
-- **Homeowner overview** answers: how much am I earning, how much space is free, what is due? Stat cards ($340 earnings, $136 paid / $204 pending · 2 bookings · 65% occupied), new request with a response deadline and accept/decline, required check-in with a countdown, inventory, earnings milestones.
+- **Homeowner overview** answers: how much am I earning, how much space is free, what is due? Stat cards (net earnings, paid and pending amounts, bookings, occupancy), new request with a response deadline and accept/decline, required check-in with a countdown, inventory, earnings milestones.
 
 ### 5.4 Money: the 40/60 payout
 
@@ -100,7 +100,7 @@ The student pays up front. HomeBase holds the payment and releases it to the hos
 1. **40%** after the midpoint check-in is submitted and approved.
 2. **60%** after retrieval, once the dispute window closes with no open issue.
 
-HomeBase earns a **commission** on each booking (shown as its own line at checkout) plus **advertising** from clearly labeled sponsored partners (e.g. packaging offers). Rates are open decisions (§9).
+HomeBase earns split platform fees on storage plus advertising revenue from clearly labeled sponsored partners. The student pays an itemized 8% Protection & Service Fee and the homeowner pays 6% from storage earnings, for 14% combined. Fees support payment processing, AI matching, verification, check-ins, protection services, and platform operations.
 
 ### 5.5 Try Demo (sandbox)
 
@@ -190,7 +190,7 @@ The provisional defaults in [issue #4](https://github.com/bmshin02/homebase/issu
 |---|---|
 | Demo campus | UC Irvine |
 | Storage pricing | Monthly rate, prorated by day using a 30-day billing month |
-| Commission | 12% of storage, charged to the student as a separate checkout line |
+| Split platform fees | 8% Student Protection & Service Fee at checkout and 6% deducted from homeowner storage earnings, for 14% combined. Moving charges are excluded. |
 | Moving prices | Self drop-off $0, host pickup $35, partner movers $60, all one way |
 | Host payout | 40% after midpoint check-in and 60% after retrieval, subject to the dispute window |
 | Dispute window | 48 hours after retrieval |

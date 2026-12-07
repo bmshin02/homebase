@@ -7,6 +7,8 @@ import { PauseIcon, PencilIcon, PlayIcon, PlusIcon } from "lucide-react";
 import {
   formatCents,
   formatDemoDate,
+  HOMEOWNER_FEE_RATE,
+  netHomeownerStorage,
   useDemo,
   type Listing,
   type ListingDraft,
@@ -98,7 +100,7 @@ function SpaceCard({ listing, onEdit }: { listing: Listing; onEdit(): void }) {
   );
   const used = active.reduce((n, b) => n + b.estimate.boxEquivalents, 0);
   const occupancy = listing.capacityBoxes ? Math.min(100, Math.round((used / listing.capacityBoxes) * 100)) : 0;
-  const potential = Math.round(listing.pricePerMonth * monthsBetween(listing.availableFrom, listing.availableTo));
+  const potential = netHomeownerStorage(Math.round(listing.pricePerMonth * monthsBetween(listing.availableFrom, listing.availableTo)));
 
   return (
     <article className="grid gap-5 rounded-lg border border-border bg-card p-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:p-6">
@@ -130,7 +132,7 @@ function SpaceCard({ listing, onEdit }: { listing: Listing; onEdit(): void }) {
           <Stat label="Rate" value={`${formatCents(listing.pricePerMonth)}/mo`} />
           <Stat label="Capacity" value={`${listing.capacityBoxes} boxes`} />
           <Stat label="Available" value={`${formatDemoDate(listing.availableFrom)} – ${formatDemoDate(listing.availableTo)}`} />
-          <Stat label="Full window" value={formatCents(potential)} />
+          <Stat label="Full-window net earnings" value={formatCents(potential)} />
         </dl>
         <div>
           <div className="flex justify-between text-xs font-semibold text-muted-foreground">
@@ -322,8 +324,7 @@ function SpaceForm({ listing, onDone }: { listing: Listing | null; onDone(): voi
         </fieldset>
         <p className="rounded-lg bg-card px-4 py-3 text-sm text-ink sm:col-span-2">
           If it&apos;s booked for the whole window ({months} months), you&apos;d earn about{" "}
-          <span className="font-heading text-lg text-primary">{formatCents(Math.round(draft.pricePerMonth * months))}</span>. HomeBase&apos;s fee is
-          charged to the student, not taken from you.
+          <span className="font-heading text-lg text-primary">{formatCents(netHomeownerStorage(Math.round(draft.pricePerMonth * months)))}</span> after the {HOMEOWNER_FEE_RATE * 100}% homeowner fee.
         </p>
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Button type="submit" disabled={!valid}>

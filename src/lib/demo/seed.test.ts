@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CHECK_IN_WINDOW_HOURS, COMMISSION_RATE, HOST_RESPONSE_HOURS } from "./config";
+import { CHECK_IN_WINDOW_HOURS, STUDENT_FEE_RATE, HOST_RESPONSE_HOURS } from "./config";
 import { addHours, midpointOf } from "./engine/dates";
 import { createSeedState, DEMO_STATE_VERSION } from "./seed";
 
@@ -153,16 +153,16 @@ describe("HB-101 background booking", () => {
   it("has a consistent price and 40/60 payouts", () => {
     const b = booking();
     const { price } = b;
-    expect(price.hostPayout).toBe(34000);
-    expect(price.commission).toBe(Math.round(price.storage * COMMISSION_RATE));
+    expect(price.hostPayout).toBe(31960);
+    expect(price.commission).toBe(Math.round(price.storage * STUDENT_FEE_RATE));
     expect(price.total).toBe(price.storage + price.moving + price.commission);
     expect(b.payouts.reduce((sum, p) => sum + p.amount, 0)).toBe(price.hostPayout);
     expect(b.payouts.find((p) => p.milestone === "midpoint")).toMatchObject({
-      amount: 13600,
+      amount: 12784,
       pct: 40,
       status: "released",
     });
-    expect(b.payouts.find((p) => p.milestone === "final")).toMatchObject({ amount: 20400, pct: 60, status: "held" });
+    expect(b.payouts.find((p) => p.milestone === "final")).toMatchObject({ amount: 19176, pct: 60, status: "held" });
   });
 
   it("follows the booking spec for deadlines, timestamps and boxes", () => {

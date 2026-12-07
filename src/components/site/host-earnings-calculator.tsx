@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import { estimateHostEarnings, formatCents, PAYOUT_SPLIT } from "@/lib/demo";
+import { estimateHostEarnings, formatCents, HOMEOWNER_FEE_RATE, PAYOUT_SPLIT } from "@/lib/demo";
 
 const inputClass =
   "mt-1 min-h-12 w-full min-w-0 rounded-xl border border-input bg-card px-3 text-base text-ink focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -61,7 +61,8 @@ export function HostEarningsCalculator() {
         </div>
       </fieldset>
       <div className="rounded-2xl bg-primary-tint p-5">
-        <h3 className="text-xl font-semibold">Estimated earnings</h3>
+        <h3 className="text-xl font-semibold">Estimated take-home earnings</h3>
+        <p className="text-sm">After the {HOMEOWNER_FEE_RATE * 100}% homeowner fee.</p>
         <output
           htmlFor="host-capacity host-rate host-months"
           className="mt-1 block font-heading text-4xl font-semibold text-primary"

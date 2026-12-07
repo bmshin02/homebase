@@ -27,12 +27,12 @@ describe("notifications: happy path", () => {
       "New request: 7 boxes, 92 days",
       "Contract signed: HB-102",
       // HB-101 (Jordan's booking on Maria's garage) finishes in the background when the clock passes Jun 12 (#25)
-      "60% payout released: $204 for HB-101",
+      "60% payout released: $191.76 for HB-101",
       "Booking confirmed: HB-102",
       "Move-in complete: HB-102",
-      "40% payout released: $110.52 for HB-102",
+      "40% payout released: $103.89 for HB-102",
       "Retrieval scheduled: HB-102",
-      "60% payout released: $165.78 for HB-102",
+      "60% payout released: $155.83 for HB-102",
     ]);
   });
 
@@ -59,7 +59,7 @@ describe("notifications: happy path", () => {
     const unread = createSelectors(s).unreadNotifications("homeowner");
     const times = unread.map((n) => n.at);
     expect([...times].sort().reverse()).toEqual(times);
-    expect(unread[0].title).toBe("60% payout released: $165.78 for HB-102");
+    expect(unread[0].title).toBe("60% payout released: $155.83 for HB-102");
   });
 
   it("notifies on decline and cancel", () => {

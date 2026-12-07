@@ -148,7 +148,8 @@ export interface PriceBreakdown {
   months: number;
   storage: Cents; // pricePerMonth × months
   moving: Cents; // round trip for the chosen method
-  commission: Cents; // HomeBase fee, charged to the student
+  commission: Cents; // student Protection & Service Fee (historic bookings retain their original fee)
+  homeownerFee?: Cents; // deducted from storage earnings; absent on older bookings
   total: Cents; // storage + moving + commission
   hostPayout: Cents; // what the host earns over the booking (paid 40/60)
 }

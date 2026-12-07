@@ -63,7 +63,7 @@ describe("demoReducer: happy path", () => {
     let s = run([NEEDS, REQUEST]);
     expect(s.activeBookingId).toBe("HB-102");
     expect(booking(s).status).toBe("requested");
-    expect(booking(s).price.hostPayout).toBe(27630); // $90/mo × 3.07 months
+    expect(booking(s).price.hostPayout).toBe(25972); // $90/mo × 3.07 months, less the homeowner fee
     expect(s.notifications.at(-1)).toMatchObject({
       role: "homeowner",
       title: "New request: 7 boxes, 92 days",
@@ -82,15 +82,15 @@ describe("demoReducer: happy path", () => {
     s = run([{ type: "pay", bookingId: "HB-102" }], s);
     expect(booking(s).status).toBe("paid");
     expect(booking(s).payouts).toEqual([
-      { milestone: "midpoint", pct: 40, amount: 11052, status: "held" },
-      { milestone: "final", pct: 60, amount: 16578, status: "held" },
+      { milestone: "midpoint", pct: 40, amount: 10389, status: "held" },
+      { milestone: "final", pct: 60, amount: 15583, status: "held" },
     ]);
     expect(booking(s).boxes).toHaveLength(7);
     expect(booking(s).boxes.every((b) => b.status === "packed")).toBe(true);
     expect(createSelectors(s).homeownerOverview().earnings).toEqual({
-      total: 34000 + 27630,
-      paid: 13600,
-      pending: 20400 + 27630,
+      total: 31960 + 25972,
+      paid: 12784,
+      pending: 19176 + 25972,
     });
 
     s = run([{ type: "advanceTo", milestone: "move_in" }], s);
@@ -104,7 +104,7 @@ describe("demoReducer: happy path", () => {
     expect(booking(s).payouts[0]).toMatchObject({ status: "released", releasedAt: s.now });
     expect(createSelectors(s).studentOverview().percentElapsed).toBeCloseTo(50, 0);
     // HB-101 finished in the background on its own dates (#25): its 60% is paid too
-    expect(createSelectors(s).homeownerOverview().earnings.paid).toBe(34000 + 11052);
+    expect(createSelectors(s).homeownerOverview().earnings.paid).toBe(31960 + 10389);
 
     s = run([{ type: "advanceTo", milestone: "retrieval" }], s);
     expect(booking(s).status).toBe("retrieved");
@@ -116,11 +116,11 @@ describe("demoReducer: happy path", () => {
     expect(booking(s).status).toBe("completed");
     expect(booking(s).payouts.map((p) => p.status)).toEqual(["released", "released"]);
     expect(createSelectors(s).homeownerOverview().earnings).toEqual({
-      total: 34000 + 27630,
-      paid: 34000 + 27630,
+      total: 31960 + 25972,
+      paid: 31960 + 25972,
       pending: 0,
     });
-    expect(s.notifications.at(-1)).toMatchObject({ role: "homeowner", title: "60% payout released: $165.78 for HB-102" });
+    expect(s.notifications.at(-1)).toMatchObject({ role: "homeowner", title: "60% payout released: $155.83 for HB-102" });
   });
 
   it("advanceTo(final_payout) from requested ends where stepping through does", () => {

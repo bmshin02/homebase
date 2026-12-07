@@ -1,7 +1,7 @@
 /**
  * 40/60 payouts and held payment (issue #11). Pure functions.
  *
- * The student's total is held when paid. Commission is HomeBase's. The host payout
+ * The student's total is held when paid. HomeBase earns the student and homeowner fees. The host payout
  * (price.hostPayout) is released in two parts: PAYOUT_SPLIT.midpoint after the midpoint
  * check-in, PAYOUT_SPLIT.final after retrieval once the dispute window closes with no
  * open incident. An open overdue check-in also holds the midpoint payout (#26).
@@ -140,7 +140,7 @@ export interface CancellationSettlement {
   refund: Cents;
   /** Paid to the host (released payouts). */
   hostKeeps: Cents;
-  /** Kept by HomeBase: commission on the days used, plus a drop-off trip movers already made. */
+  /** Kept by HomeBase: platform fees on days used, plus a drop-off trip movers already made. */
   platformKeeps: Cents;
   /** Storage days used and booked (0 used before move-in). */
   usedDays: number;
@@ -212,16 +212,19 @@ export function settleCancellation(booking: Booking, now: ISODateTime): Cancella
   const remainingDays = Math.min(totalDays, Math.max(0, daysBetween(toISODate(now), booking.endDate)));
   const usedDays = totalDays - remainingDays;
   const unusedShare = totalDays > 0 ? remainingDays / totalDays : 0;
-  const unusedStorage = roundCents(price.storage * unusedShare);
+  const homeownerFee = price.homeownerFee ?? 0;
+  const unusedHomeownerFee = roundCents(homeownerFee * unusedShare);
+  const unusedNetStorage = roundCents(price.storage * unusedShare) - unusedHomeownerFee;
   const returnTrip = CANCEL_REFUND_RETURN_TRIP ? roundCents(price.moving / 2) : 0;
   const hostDrives = booking.needs.movingMethod === "host_pickup";
   const unusedCommission = CANCEL_REFUND_UNUSED_COMMISSION ? roundCents(price.commission * unusedShare) : 0;
-  const platformKeeps = price.commission - unusedCommission + (hostDrives ? 0 : price.moving - returnTrip);
+  const platformKeeps = price.commission - unusedCommission + homeownerFee - unusedHomeownerFee
+    + (hostDrives ? 0 : price.moving - returnTrip);
 
   let hostKeeps: Cents;
   let payouts: Payout[];
   if (stage === "in_storage") {
-    const earned = Math.max(0, price.hostPayout - unusedStorage - (hostDrives ? returnTrip : 0));
+    const earned = Math.max(0, price.hostPayout - unusedNetStorage - (hostDrives ? returnTrip : 0));
     hostKeeps = Math.min(earned, roundCents(price.hostPayout * CANCEL_HOST_SHARE_CAP));
     payouts = booking.payouts.map((p) =>
       p.milestone === "midpoint" && hostKeeps > 0

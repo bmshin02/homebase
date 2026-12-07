@@ -1,7 +1,7 @@
 /**
  * Pricing (issue #7). Pure functions; money in integer cents.
  */
-import { COMMISSION_RATE, DAYS_PER_MONTH } from "../config";
+import { DAYS_PER_MONTH, HOMEOWNER_FEE_RATE, STUDENT_FEE_RATE } from "../config";
 import type { Cents, Listing, MovingOption, PriceBreakdown, StorageNeeds } from "../types";
 import { daysBetween } from "./dates";
 import { roundCents } from "./money";
@@ -11,9 +11,9 @@ import { roundCents } from "./money";
  * - months = days between needs.startDate and needs.endDate / DAYS_PER_MONTH (prorated by day, 2 decimals).
  * - storage = listing.pricePerMonth × months.
  * - moving = round trip (2 × priceOneWay) of needs.movingMethod from `movingOptions`.
- * - commission = COMMISSION_RATE × storage.
+ * - commission and homeownerFee are independently rounded fees on storage.
  * - total = storage + moving + commission.
- * - hostPayout = storage, plus moving when the method is "host_pickup" (the host does the driving).
+ * - hostPayout = storage minus the homeowner fee, plus moving when the host drives.
  * All amounts rounded to whole cents; total always equals the sum of its parts.
  */
 export function priceBooking(
@@ -31,16 +31,17 @@ export function priceBooking(
 
   const storage = roundCents(listing.pricePerMonth * months);
   const moving = roundCents(2 * option.priceOneWay);
-  const commission = roundCents(COMMISSION_RATE * storage);
+  const commission = roundCents(STUDENT_FEE_RATE * storage);
+  const homeownerFee = roundCents(HOMEOWNER_FEE_RATE * storage);
   const total = storage + moving + commission;
-  const hostPayout = needs.movingMethod === "host_pickup" ? storage + moving : storage;
+  const hostPayout = storage - homeownerFee + (needs.movingMethod === "host_pickup" ? moving : 0);
 
-  return { months, storage, moving, commission, total, hostPayout };
+  return { months, storage, moving, commission, homeownerFee, total, hostPayout };
 }
 
 /**
  * Become a Host earnings calculator and Host 01 demo step.
- * gross = capacityBoxes × ratePerBoxPerMonth × months × occupancyPct/100, rounded to cents.
+ * Estimate net storage earnings after the homeowner fee.
  */
 export function estimateHostEarnings(input: {
   capacityBoxes: number;
@@ -50,5 +51,9 @@ export function estimateHostEarnings(input: {
 }): Cents {
   const { capacityBoxes, ratePerBoxPerMonth, months, occupancyPct = 100 } = input;
   const gross = roundCents((capacityBoxes * ratePerBoxPerMonth * months * occupancyPct) / 100);
-  return Math.max(0, gross);
+  return netHomeownerStorage(Math.max(0, gross));
+}
+
+export function netHomeownerStorage(storage: Cents): Cents {
+  return storage - roundCents(storage * HOMEOWNER_FEE_RATE);
 }

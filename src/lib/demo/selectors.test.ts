@@ -9,7 +9,7 @@ describe("selectors on the seed", () => {
 
   it("gives Maria's dashboard the HB-101 numbers", () => {
     const overview = selectors.homeownerOverview();
-    expect(overview.earnings).toEqual({ total: 34000, paid: 13600, pending: 20400 });
+    expect(overview.earnings).toEqual({ total: 31960, paid: 12784, pending: 19176 });
     expect(overview.occupancyPct).toBe(65);
     expect(overview.activeBookings).toBe(1);
     expect(overview.pendingRequests).toEqual([]);

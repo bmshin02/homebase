@@ -53,7 +53,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "cost",
         question: "How much does it cost?",
         answer: [
-          "Each host sets their own monthly price. At checkout you see the host's price plus a HomeBase service fee as its own line, so there are no surprises.",
+          "Each host sets their own monthly storage price. At checkout, the student sees an 8% Protection & Service Fee on storage plus any moving charges. The homeowner pays a separate 6% fee deducted from their storage earnings.",
         ],
       },
       {
@@ -108,7 +108,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "host-cost",
         question: "Does it cost anything to list?",
         answer: [
-          "Listing is free. HomeBase's service fee is charged to the student at checkout.",
+          "Listing is free. HomeBase deducts a 6% homeowner fee from storage earnings when a booking is paid out. The 40/60 payout schedule applies to your net earnings.",
         ],
       },
       {
