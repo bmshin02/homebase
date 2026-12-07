@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PageHeader } from "@/components/portal/page-header";
+import { BookingNextAction } from "@/components/portal/booking-next-action";
 import { StatusBadge } from "@/components/portal/status-badge";
 import { AgreementSignature, BookingAgreement } from "@/components/site/listing-detail";
 import { buttonVariants } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export function BookingList({ role }: { role: Role }) {
       ) : (
         <ul className="grid gap-4">
           {bookings.map((booking) => (
-            <li key={booking.id} className="grid gap-3 rounded-3xl border border-border bg-card p-5">
+            <li id={`booking-${booking.id}`} key={booking.id} className="grid scroll-mt-6 gap-3 rounded-3xl border border-border bg-card p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xl font-semibold">{selectors.listingById(booking.listingId)?.title ?? "Storage space"}</h2>
                 <StatusBadge status={booking.status} />
@@ -54,7 +55,8 @@ export function BookingList({ role }: { role: Role }) {
                 {booking.id} · {dateRange(booking)} · {itemsSummary(booking)} ·{" "}
                 <span className="font-bold text-ink">{isStudent ? `${formatCents(booking.price.total)} total` : `${formatCents(booking.price.hostPayout)} to you`}</span>
               </p>
-              {booking.acceptedAt && (
+              <BookingNextAction booking={booking} role={role} hasHomeownerPortal={booking.hostId === state.homeowner.id} />
+              {booking.acceptedAt && (isStudent || booking.hostSignedBy || !["accepted", "signed"].includes(booking.status)) && (
                 <details>
                   <summary className="mb-2 w-fit cursor-pointer font-bold text-primary">Storage agreement</summary>
                   <BookingAgreement booking={booking} />
@@ -75,13 +77,9 @@ export function BookingList({ role }: { role: Role }) {
               {!isStudent && (booking.status === "accepted" || booking.status === "signed") && !booking.hostSignedBy && (
                 <section className="grid gap-2">
                   <h3 className="font-bold">Sign as homeowner</h3>
+                  <BookingAgreement booking={booking} />
                   <AgreementSignature label="Homeowner name" onSign={(name) => actions.signContract(booking.id, name, "homeowner")} />
                 </section>
-              )}
-              {isStudent && ["requested", "accepted", "signed"].includes(booking.status) && (
-                <Link className={buttonVariants({ variant: "outline", className: "w-fit" })} href={`/listings/${encodeURIComponent(booking.listingId)}`}>
-                  Continue booking
-                </Link>
               )}
               {!isStudent && booking.status === "requested" && (
                 <div className="flex flex-wrap gap-2">
