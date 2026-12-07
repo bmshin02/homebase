@@ -48,7 +48,7 @@ interface DemoStore {
   dispatch(action: DemoAction): void;
 }
 
-function createDemoStore(): DemoStore {
+function createDemoStore(persist: boolean): DemoStore {
   const seed = createSeedState();
   let state = seed;
   let loaded = false;
@@ -58,7 +58,7 @@ function createDemoStore(): DemoStore {
 
   /** Loads saved state once, on the client, after mount (first subscribe or action). */
   const ensureLoaded = () => {
-    if (loaded || typeof window === "undefined") return;
+    if (!persist || loaded || typeof window === "undefined") return;
     loaded = true;
     const saved = loadSavedState();
     if (saved) {
@@ -82,7 +82,7 @@ function createDemoStore(): DemoStore {
       const next = demoReducer(state, action);
       if (next === state) return;
       state = next;
-      saveState(state);
+      if (persist) saveState(state);
       emit();
     },
   };
@@ -128,8 +128,8 @@ function createActions(store: DemoStore): DemoActions {
 
 const DemoContext = createContext<DemoContextValue | null>(null);
 
-export function DemoProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(createDemoStore);
+export function DemoProvider({ children, persist = true }: { children: ReactNode; persist?: boolean }) {
+  const [store] = useState(() => createDemoStore(persist));
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getServerState);
   const actions = useMemo(() => createActions(store), [store]);
   const selectors = useMemo(() => createSelectors(state), [state]);

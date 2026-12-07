@@ -31,7 +31,7 @@ export function DemoGuide() {
   const router = useRouter();
   const { state, actions, selectors } = useDemo();
 
-  if (!open || pathname === "/demo") return null;
+  if (!open || pathname === "/demo" || pathname === "/demo/autoplay") return null;
 
   const role = open.role;
   const steps = selectors.steps(role);
