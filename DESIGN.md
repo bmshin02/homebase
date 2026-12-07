@@ -167,7 +167,7 @@ All three fonts are free on Google Fonts. Load them with `next/font/google`.
 | `price` | Fredoka | 22 / 600 | Prices on cards and the booking card |
 | `annotation` | Patrick Hand | 18 / 400 | Handwritten notes (decorative) |
 
-Use sentence case everywhere, including buttons. The wordmark is the only place that uses "Home Base" title case; in running text write **HomeBase**.
+Use sentence case for interface copy, including buttons. Write the wordmark as **homebase** and the product name in running text as **HomeBase**.
 
 ## 4. Component Stylings
 

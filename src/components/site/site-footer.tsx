@@ -33,7 +33,7 @@ export function SiteFooter() {
     <footer className="mt-auto bg-primary-deep text-white">
       <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-10 px-4 py-12 sm:px-10">
         <div className="flex max-w-xs flex-col gap-2">
-          <span className="font-heading text-3xl font-semibold text-sun">home base</span>
+          <span className="font-heading text-3xl font-semibold text-sun">homebase</span>
           <span className="text-[15px] leading-relaxed">
             Store smarter. Travel lighter. Student-to-household storage, close to campus.
           </span>
