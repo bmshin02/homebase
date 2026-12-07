@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { RolePicker } from "@/components/demo/role-picker";
 import { ResetDemoButton } from "@/components/demo/reset-demo-button";
 import { Container } from "@/components/site/marketing";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Try the demo",
@@ -19,6 +21,7 @@ export default function DemoPage() {
         <p className="mt-4 text-lg text-muted-foreground">
           Pick a side and follow six short steps with sample data. No account or payment required.
         </p>
+        <Link href="/demo/autoplay" className={buttonVariants({ className: "mt-5" })}>Watch the automatic demo</Link>
       </div>
 
       <div className="mt-10">
