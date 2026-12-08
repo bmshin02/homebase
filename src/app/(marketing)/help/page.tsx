@@ -12,7 +12,7 @@ export default function HelpPage() {
         <h1 className="text-[40px] font-semibold sm:text-[56px]">Help Center</h1>
         <p className="mt-4 text-lg">Find answers about student storage, hosting, and payments.</p>
         <Link href="/about#contact" className="mt-3 inline-block font-bold text-primary underline underline-offset-4">
-          Contact the HomeBase team
+          Contact us
         </Link>
       </Container>
       <FaqSections />
