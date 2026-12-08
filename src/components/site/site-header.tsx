@@ -30,8 +30,8 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-border bg-background">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-6 px-4 sm:px-10">
-        <Link href="/" aria-label="HomeBase home" onClick={() => setOpen(false)}>
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 px-4 sm:px-10 lg:gap-3">
+        <Link href="/" className="shrink-0" aria-label="HomeBase home" onClick={() => setOpen(false)}>
           <Logo />
         </Link>
 
@@ -44,7 +44,7 @@ export function SiteHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-full px-4 py-2.5 text-[15px] font-bold text-ink transition-colors hover:bg-primary-tint hover:text-primary-pressed",
+                  "rounded-full px-3 py-2.5 text-[15px] font-bold whitespace-nowrap text-ink transition-colors hover:bg-primary-tint hover:text-primary-pressed",
                   active && "bg-primary-tint text-primary-pressed",
                 )}
               >
@@ -54,16 +54,25 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <button
-          type="button"
-          className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "lg:hidden")}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <XIcon className="size-6" /> : <MenuIcon className="size-6" />}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/about#contact"
+            onClick={() => setOpen(false)}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11 whitespace-nowrap" })}
+          >
+            Contact us
+          </Link>
+          <button
+            type="button"
+            className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "lg:hidden")}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <XIcon className="size-6" /> : <MenuIcon className="size-6" />}
+          </button>
+        </div>
       </div>
 
       {open && (

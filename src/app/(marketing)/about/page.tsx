@@ -42,7 +42,7 @@ export default function AboutPage() {
         <Link href="/how-it-works" className={buttonVariants()}>How it works</Link>
       </div>
       <section id="contact" aria-labelledby="contact-heading" className="mt-12 scroll-mt-6">
-        <h2 id="contact-heading" className="text-3xl font-semibold">Contact the HomeBase team</h2>
+        <h2 id="contact-heading" className="text-3xl font-semibold">Contact us</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           {contacts.map(({ role, people }) => (
             <div key={role} className="min-w-0 rounded-2xl border border-border bg-card p-5">

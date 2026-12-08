@@ -24,7 +24,7 @@ export default function FaqPage() {
             how it works
           </Link>{" "}or{" "}
           <Link href="/about#contact" className="font-bold text-primary underline underline-offset-4">
-            contact the team
+            contact us
           </Link>.
         </p>
         <nav aria-label="FAQ sections" className="flex flex-wrap gap-2 pt-2">
