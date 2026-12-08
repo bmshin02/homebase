@@ -22,8 +22,10 @@ export default function FaqPage() {
           Everything about storing with HomeBase and hosting. Can&apos;t find your answer? Check{" "}
           <Link href="/how-it-works" className="font-bold text-primary underline underline-offset-4">
             how it works
-          </Link>
-          .
+          </Link>{" "}or{" "}
+          <Link href="/about#contact" className="font-bold text-primary underline underline-offset-4">
+            contact the team
+          </Link>.
         </p>
         <nav aria-label="FAQ sections" className="flex flex-wrap gap-2 pt-2">
           {FAQ_GROUPS.map((group) => (
